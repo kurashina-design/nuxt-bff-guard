@@ -1,0 +1,4 @@
+{
+  "extends": "./test/fixture/.nuxt/tsconfig.json",
+  "include": ["src/**/*.ts", "playground/**/*.ts", "test/fixture/.nuxt/**/*.d.ts", "test/**/*.ts"]
+}
