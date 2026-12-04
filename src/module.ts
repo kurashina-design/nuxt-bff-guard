@@ -15,7 +15,7 @@ export interface ModuleOptions {
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
-    name: 'nuxt-safe-bff',
+    name: '@kurashina-design/nuxt-bff-guard',
     configKey: 'bffGuard',
   },
   setup(options, nuxt) {

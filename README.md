@@ -1,4 +1,4 @@
-# Nuxt Safe BFF
+# Nuxt BFF Guard
 
 既存の認証を使って Nuxt のサーバー API を保護します。各 API を `defineBffHandler` で定義すると、利用者の検証を通過してからハンドラーが実行されます。Cookie を使う更新リクエストには同一オリジンの確認も適用します。
 
@@ -6,11 +6,11 @@
 
 検証環境は Node.js 24、Nuxt 4.7.0、Nitro 2.14.0、h3 1.15.11、ofetch 1.5.1 です。Node.js のサーバー向けです。
 
-このリポジトリで `npm ci`、`npm run build`、`npm pack` を実行し、利用側のディレクトリで生成された tarball を `npm install /path/to/nuxt-safe-bff-0.1.0.tgz` で追加します。
+このリポジトリで `npm ci`、`npm run build`、`npm pack` を実行し、利用側のディレクトリで生成された tarball を `npm install /path/to/kurashina-design-nuxt-bff-guard-0.1.0.tgz` で追加します。
 
 ```ts
 export default defineNuxtConfig({
-  modules: ['nuxt-safe-bff'],
+  modules: ['@kurashina-design/nuxt-bff-guard'],
   bffGuard: {
     verifyUser: './server/auth/verify-user.ts',
   },
@@ -62,7 +62,7 @@ Auth0、Supabase、Keycloak、Firebase、独自認証など、利用中の認証
 ```ts
 // server/auth/verify-user.ts
 import { createError, getCookie, getRequestHeader } from 'h3'
-import type { VerifyUser } from 'nuxt-safe-bff'
+import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
 import { auth } from './firebase-admin'
 
 export default (async (event) => {
@@ -129,3 +129,7 @@ export default defineBffHandler(() => ({ ok: true }), { public: true })
 - [ ] Cookie のない新しいブラウザプロファイルで、サインインからサインアウトまで完了できる。
 - [ ] サインイン済みのブラウザで通常の画面が動き、トークン更新時の API 呼び出しも通る。
 - [ ] Nitro または ofetch の更新後に統合テストを再実行する。上記の固定バージョン以降の挙動は未確認。
+
+## ライセンス
+
+[MIT](LICENSE)

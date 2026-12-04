@@ -1,11 +1,41 @@
 {
-  "name": "nuxt-safe-bff",
+  "name": "@kurashina-design/nuxt-bff-guard",
   "version": "0.1.0",
+  "description": "Require an existing user check on Nuxt server API routes, and fail the build when a route forgets it",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kurashina-design/nuxt-bff-guard.git"
+  },
+  "homepage": "https://github.com/kurashina-design/nuxt-bff-guard#readme",
+  "bugs": {
+    "url": "https://github.com/kurashina-design/nuxt-bff-guard/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Tomohiro Kaneda (Kurashina Design)",
+    "email": "oss@kurashina.jp"
+  },
+  "keywords": [
+    "nuxt",
+    "nuxt-module",
+    "bff",
+    "auth",
+    "nitro",
+    "h3",
+    "csrf"
+  ],
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/types.d.mts", "import": "./dist/module.mjs" }
+    ".": {
+      "types": "./dist/types.d.mts",
+      "import": "./dist/module.mjs"
+    }
   },
-  "files": ["dist", "CONTRIBUTING.md"],
+  "files": [
+    "dist",
+    "CONTRIBUTING.md",
+    "LICENSE"
+  ],
   "scripts": {
     "build": "nuxt-module-build build",
     "dev": "nuxt dev playground",
@@ -30,5 +60,10 @@
     "h3": "1.15.11",
     "vitest": "^4.0.0"
   },
-  "engines": { "node": "^22.19.0 || >=24.11.0" }
+  "engines": {
+    "node": "^22.19.0 || >=24.11.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
