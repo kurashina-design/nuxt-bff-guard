@@ -3,7 +3,7 @@ title: Webhook
 description: サーバー間のコールバックは server/api の外に置き、署名を自分で確かめます。
 category: patterns
 order: 5
-uses: [server/routes, readRawBody]
+uses: [server/routes, readRawBody, xssValidator]
 ---
 
 Webhook は他のサーバーから届きます。利用者も Cookie も無く、`Origin` や `Sec-Fetch-Site` のヘッダーもありません。ガードの同一オリジンの確認は、公開かどうかに関係なく包んだすべての POST にかかるので、`server/api` に置いた Webhook は必ず 403 になります。
@@ -42,4 +42,22 @@ bffGuard: {
 }
 ```
 
-nuxt-csurf を使っているなら、こちらでも除外します：`routeRules: { '/webhooks/**': { csurf: false } }`。
+## 同じパスで動くセキュリティのミドルウェア
+
+`/webhooks/**` でも、モジュールのミドルウェアはハンドラーより先に動きます。2つの設定に注意が要ります。
+
+- nuxt-security の `xssValidator` は、既定で POST の本文を検査します。メールの本文のように HTML を含む本文を 400 で弾くことがあります。
+- nuxt-csurf は、トークンの無いリクエストを 403 で拒否します。
+
+Webhook ではこの2つを切り、レート制限と大きさの制限は残します。
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  routeRules: {
+    '/webhooks/**': {
+      security: { xssValidator: false },
+      csurf: false, // nuxt-csurf を使っている場合だけ
+    },
+  },
+})
+```
