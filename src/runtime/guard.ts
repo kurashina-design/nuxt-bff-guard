@@ -7,6 +7,8 @@ import {
 } from 'h3'
 import type { EventHandler, EventHandlerRequest, H3Event } from 'h3'
 import { settings, verifyUser } from '#bff-guard-config'
+import { failureStatus, hasBearerShape, isSameOriginRequest } from './policy'
+import type { DenyStatus } from './policy'
 
 /** Apply the BFF policy to this handler before running application code. */
 export function defineBffHandler<Request extends EventHandlerRequest, Response>(
@@ -21,7 +23,7 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
     let verifiedBearer = false
 
     if (!isPublic) {
-      const bearer = /^Bearer[ \t]+[^\s,]+$/i.test(event.headers.get('authorization') ?? '')
+      const bearer = hasBearerShape(event.headers.get('authorization'))
       if (settings.dev && !bearer && !event.headers.has('cookie')) {
         console.warn('[bffGuard] Protected request without Cookie or Bearer', { path, method })
       }
@@ -31,7 +33,7 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
         if (typeof result?.viaBearer !== 'boolean') throw createError({ statusCode: 401 })
         verifiedBearer = bearer && result.viaBearer
       } catch (error) {
-        deny(path, method, (error as { statusCode?: number } | null)?.statusCode === 403 ? 403 : 401)
+        deny(path, method, failureStatus(error))
       }
     }
 
@@ -43,22 +45,12 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
 }
 
 function isSameOrigin(event: H3Event) {
-  const site = event.headers.get('sec-fetch-site')
-  if (site !== null) return site === 'same-origin' || site === 'none'
-  const origin = event.headers.get('origin')
-  if (!origin) return false
-
-  try {
-    const protocol = getRequestProtocol(event)
-    const host = getRequestHost(event, { xForwardedHost: true })
-    return origin === new URL(protocol + '://' + host).origin
-  } catch {
-    return false
-  }
+  return isSameOriginRequest(event.headers.get('sec-fetch-site'), event.headers.get('origin'), () =>
+    new URL(getRequestProtocol(event) + '://' + getRequestHost(event, { xForwardedHost: true })).origin)
 }
 
-function deny(path: string, method: string, statusCode: 401 | 403): never {
+function deny(path: string, method: string, statusCode: DenyStatus): never {
   console.warn('[bffGuard]', { path, method, statusCode })
-  const statusMessage = { 401: 'Unauthorized', 403: 'Forbidden' }[statusCode]
+  const statusMessage = { 401: 'Unauthorized', 403: 'Forbidden', 503: 'Service Unavailable' }[statusCode]
   throw createError({ statusCode, statusMessage })
 }

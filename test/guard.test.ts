@@ -35,6 +35,13 @@ test.each([
   expect((await get('/api/upstream', headers)).status).toBe(401)
 })
 
+test('reports verifier outages as 503 without running the handler or leaking details', async () => {
+  const response = await get('/api/upstream', { authorization: 'Bearer demo-outage' })
+  expect(response.status).toBe(503)
+  expect(response.headers['x-fixture-handler']).toBeUndefined()
+  expect(response.body).not.toContain('demo auth backend')
+})
+
 test('supports explicit public routes and requires origin for public writes', async () => {
   expect((await get('/api/health')).status).toBe(200)
   expect((await post('/api/session', { 'sec-fetch-site': 'same-origin' })).status).toBe(200)
