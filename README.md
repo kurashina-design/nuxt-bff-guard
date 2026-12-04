@@ -1,16 +1,21 @@
 # Nuxt BFF Guard
 
-ドキュメントと使用例：https://nuxt-bff-guard.kurashina.jp （公開後）
+Protect your Nuxt server API with the authentication you already have. Define each route with `defineBffHandler`: the handler runs only after your user check passes, Cookie-based writes must come from your own origin, and a route that forgets the wrapper fails the build.
 
-既存の認証を使って Nuxt のサーバー API を保護します。各 API を `defineBffHandler` で定義すると、利用者の検証を通過してからハンドラーが実行されます。Cookie を使う更新リクエストには同一オリジンの確認も適用します。
+Documentation and examples: https://nuxt-bff-guard.kurashina.jp (available once the site is published)
 
-## 導入
+## Install
 
-検証環境は Node.js 24、Nuxt 4.7.0、Nitro 2.14.0、h3 1.15.11、ofetch 1.5.1 です。Node.js のサーバー向けです。
+Tested with Node.js 24, Nuxt 4.7.0, Nitro 2.14.0, h3 1.15.11 and ofetch 1.5.1. The module targets Node.js servers.
 
-このリポジトリで `npm ci`、`npm run build`、`npm pack` を実行し、利用側のディレクトリで生成された tarball を `npm install /path/to/kurashina-design-nuxt-bff-guard-0.1.0.tgz` で追加します。
+```bash
+npm install @kurashina-design/nuxt-bff-guard
+```
+
+Until the first npm release, build a tarball in this repository with `npm ci`, `npm run build` and `npm pack`, then install it in your app with `npm install /path/to/kurashina-design-nuxt-bff-guard-0.1.0.tgz`.
 
 ```ts
+// nuxt.config.ts
 export default defineNuxtConfig({
   modules: ['@kurashina-design/nuxt-bff-guard'],
   bffGuard: {
@@ -19,7 +24,7 @@ export default defineNuxtConfig({
 })
 ```
 
-認証が必要なルートを `defineBffHandler` で定義します。モジュールが提供する `#bff-guard` からインポートします。
+Define the routes that need authentication with `defineBffHandler`, imported from `#bff-guard`, which the module provides.
 
 ```ts
 // server/api/orders.get.ts
@@ -30,17 +35,17 @@ export default defineBffHandler(async (event) => {
 })
 ```
 
-| 設定 | 既定値 | 動作 |
+| Option | Default | Description |
 | --- | --- | --- |
-| `routePatterns` | `['server/api/**']` | ビルド時に保護の宣言を確認するルートファイルの glob です。 |
-| `verifyUser` | 未設定 | 検証関数を default export するサーバーファイルです。プロジェクトルートからの相対パス、または絶対パスを指定します。 |
-| `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | 同一オリジン確認を行うメソッドです。GET では状態を変更しないでください。 |
+| `routePatterns` | `['server/api/**']` | Globs of route files that must declare the guard. Checked at build time. |
+| `verifyUser` | none | Server file whose default export is the verification function. Relative to the project root, or absolute. |
+| `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | Methods that need the same-origin check. Do not change state in GET. |
 
-## 保護の宣言漏れをビルドで検出する
+## Catch missing guards at build time
 
-既定では `server/api/**` のルートファイルを調べ、`#bff-guard` からインポートした `defineBffHandler` を `export default` で直接呼び出していないファイルがあれば、ビルドを失敗させます。名前付きインポートの別名は使えます。別ファイルの再エクスポートや、変数・独自ラッパーを経由した書き方は、ルートファイルで直接ラップする形へ変更してください。
+By default the module reads every route file under `server/api/**`. If a file does not `export default` a direct call of `defineBffHandler` imported from `#bff-guard`, the build fails and lists the file. Renamed named imports are fine. Re-exports from another file, variables, and custom wrappers are rejected; wrap the handler directly in the route file instead.
 
-例えば `server/routes/private/**` も検査するには、`nuxt.config.ts` で次のように指定します。指定した配列が既定値を置き換えるため、引き続き API を保護するには `server/api/**` も含めます。
+To also check `server/routes/private/**`, for example, list it in `nuxt.config.ts`. Your array replaces the default, so keep `server/api/**` to go on protecting the API.
 
 ```ts
 bffGuard: {
@@ -49,27 +54,27 @@ bffGuard: {
 }
 ```
 
-各パターンの `server/` は Nitro のサーバー検索ディレクトリを指します。レイヤーや追加の検索ディレクトリにも同じ設定が適用されます。既定の `server/api/**` は Nitro の API ディレクトリ設定に従います。判定はビルド開始時に行います。開発サーバー起動後にルートを追加した場合は、再起動するか本番ビルドで確認してください。
+The `server/` prefix of each pattern stands for every Nitro scan directory, so layers and extra scan directories are checked too. The default `server/api/**` follows Nitro's `apiDir` option. The check runs when the build starts; if you add routes while the dev server is running, restart it or check with a production build.
 
-## verifyUser を実装する
+## Implement verifyUser
 
-Auth0、Supabase、Keycloak、Firebase、独自認証など、利用中の認証基盤に合わせて `verifyUser` を実装します。アプリがすでに持っているサーバー側のセッション検証やトークン検証をこの関数から呼び出します。認証基盤の SDK や設定は利用側のアプリが管理します。
+Write `verifyUser` for the auth provider you use: Auth0, Supabase, Keycloak, Firebase, your own sessions, and so on. Call the server-side session or token check your app already has. The provider's SDK and configuration stay in your app.
 
-関数は `H3Event` を受け取り、利用者の認証に成功したら `{ viaBearer: boolean }` を返します。本人の Bearer を実際に検証した場合だけ `true` を返してください。
+The function receives the `H3Event` and, when the user is verified, returns `{ viaBearer: boolean }`. Return `true` only when you actually verified the user's own Bearer token.
 
-失敗の伝え方でガードの応答が決まります。ガードは検証エラーの詳細を伏せます。
+How the function fails decides the guard's response. The guard does not reveal the error details.
 
-| `verifyUser` が投げるもの | ガードの応答 |
+| `verifyUser` throws | The guard answers |
 | --- | --- |
-| `statusCode: 403` のエラー（認証済みの利用者を拒否する） | 403 |
-| `statusCode` が 401 などの 4xx のエラー（Cookie やトークンが無い・無効・期限切れ） | 401 |
-| `statusCode` の無いエラー、5xx のエラー（認証基盤への通信失敗など） | 503 |
+| an error with `statusCode: 403` (a verified user who is not allowed) | 403 |
+| an error with a 4xx `statusCode` such as 401 (missing, invalid or expired Cookie or token) | 401 |
+| an error without `statusCode`, or with a 5xx one (for example, the auth backend cannot be reached) | 503 |
 
-資格情報が無効なときは `createError({ statusCode: 401 })` を投げ、認証基盤の障害はそのまま投げてください。障害を 401 にすると、401 を受けてサインアウトするクライアントが、障害のたびに利用者をサインアウトさせてしまいます。本番では未設定のままビルド・起動できません。開発では未設定の保護対象に 401 を返します。
+Throw `createError({ statusCode: 401 })` for invalid credentials, and let auth backend failures through. If you turned outages into 401, a client that signs out on 401 would sign users out on every outage. In production the app cannot be built or started without `verifyUser`. In development, protected routes answer 401 until it is set.
 
-### Firebase Admin を使う場合の例
+### Example with Firebase Admin
 
-以下は Firebase Admin を既に使っているアプリでの例です。初期化済みの Auth インスタンスはアプリ側の構成に合わせます。
+An example for an app that already uses Firebase Admin. Initialize the Auth instance the way your app does.
 
 ```ts
 // server/auth/verify-user.ts
@@ -92,7 +97,8 @@ export default (async (event) => {
     if (bearer) await auth.verifyIdToken(bearer)
     else if (session) await auth.verifySessionCookie(session, true)
   } catch (error) {
-    // 資格情報のエラー（auth/…）は 401。通信の失敗（app/network-error など）や設定の誤りはそのまま投げて 503 にする
+    // Credential errors (auth/…) become 401. Network failures (app/network-error and others)
+    // and configuration errors are rethrown and become 503.
     const code = (error as { code?: string }).code ?? ''
     if (code.startsWith('auth/') && !infrastructure.has(code)) throw createError({ statusCode: 401 })
     throw error
@@ -102,11 +108,11 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
-アプリ全体の利用資格をクレームで判定している場合は、検証済みの結果を使って、この関数内で従来の 403 判定を行えます。個別のデータや操作に関する認可は各ルートで行います。
+If your app decides app-wide access from claims, use the verified result to throw your 403 in this function. Authorization for individual records and operations belongs in each route.
 
-## 公開ルートとサーバー内の処理
+## Public routes and server-only logic
 
-生存確認やサインイン前の入口などは、ルート定義で明示的に公開します。
+Health checks, sign-in entry points and similar routes are made public explicitly in the route definition.
 
 ```ts
 // server/api/health.get.ts
@@ -115,40 +121,42 @@ import { defineBffHandler } from '#bff-guard'
 export default defineBffHandler(() => ({ ok: true }), { public: true })
 ```
 
-公開する更新ルートにも同一オリジン確認を適用します。サインイン前のルート自身で必要なトークン検証を行い、公開してよいデータだけを返してください。公開指定はハンドラーに紐づきます。パスの正規化方法が変わっても、別のハンドラーに公開指定が移ることはありません。公開するキャッチオールから保護対象の処理に振り分ける構成は避けてください。
+Writes to public routes still need the same-origin check. Do the token verification a sign-in route needs in the route itself, and return only data that may be public. The public flag is bound to the handler, so a change in path normalization cannot move it to another handler. Do not dispatch from a public catch-all route to protected logic.
 
-同一オリジン確認は公開ルートの更新にも適用されるため、`Origin` を送らない Webhook などのサーバー間の POST は、包んだルートでは 403 になります。それらは `server/routes/webhooks/` など `routePatterns` の外に置き、送り手の署名をそのハンドラーで検証してください。
+Because public writes are also checked for the same origin, server-to-server POSTs that send no `Origin`, such as webhooks, get 403 from a wrapped route. Put them outside `routePatterns`, for example in `server/routes/webhooks/`, and verify the sender's signature in that handler.
 
-サーバー内でのみ必要な処理は `server/utils/` などに関数として置き、サーバーコードから直接呼び出します。HTTP API を介する場合は、SSR やサーバー内の `$fetch` にも通常の認証が必要です。
+Logic that only the server needs goes into functions in `server/utils/` or similar, called directly from server code. If you go through your own HTTP API instead, SSR and server-side `$fetch` calls need normal authentication too.
 
-## 同一オリジンと適用範囲
+## Same-origin check and scope
 
-`Sec-Fetch-Site` があれば `same-origin` と `none` を許可します。無ければ `Origin` をリクエストのプロトコル・ホスト・ポートと照合します。信頼できるリバースプロキシが `X-Forwarded-Host` と `X-Forwarded-Proto` を設定する構成を想定しています。公開入口ではクライアント由来の転送ヘッダーを上書きしてください。検証済みの本人の Bearer を使う場合は、同一オリジン確認を省きます。
+If `Sec-Fetch-Site` is present, `same-origin` and `none` pass. Otherwise `Origin` must match the request's protocol, host and port. The guard expects a trusted reverse proxy to set `X-Forwarded-Host` and `X-Forwarded-Proto`; overwrite any client-supplied forwarding headers at your public entry point. Requests whose own Bearer token was verified skip the same-origin check.
 
-実行時の保護は `defineBffHandler` を使ったルートに適用され、検査対象のファイルベースルートではその宣言が必須です。検査対象外のルートに保護が必要な場合は、そのルートも検査範囲に追加してください。ビルド時の検査が見るのは、Nitro のサーバー検索ディレクトリにあるファイルベースのルートだけです。`nuxt.config.ts` の `nitro.handlers` で登録したハンドラーや、他のモジュールが `addServerHandler` で追加したハンドラーは検査されません。これらで保護が必要なものは、ハンドラー自体を `defineBffHandler` で包み、レビューで確認してください。上流へのトークン付与やリクエスト送信は、ガード通過後のハンドラー内で行ってください。Nitro ミドルウェア、フック、`routeRules.proxy` などで先に転送する構成には、別途その入口での保護が必要です。
+Runtime protection applies to routes that use `defineBffHandler`, and the declaration is required in the file-based routes the build checks. If a route outside the checked patterns needs protection, add it to the patterns. The build only checks file-based routes in Nitro's scan directories: handlers registered with `nitro.handlers` in `nuxt.config.ts`, or added by other modules with `addServerHandler`, are not checked. Wrap any of those that need protection in `defineBffHandler` and check them in review.
 
-保護する API を Nitro の `cache` や `swr`、CDN キャッシュで包まないでください。キャッシュがハンドラーより先に応答すると、利用者確認が実行されません。ガードは既定で `Cache-Control: private, no-store` を設定します。
+Attach upstream tokens and send upstream requests inside the handler, after the guard. Setups that forward earlier, in Nitro middleware, hooks or `routeRules.proxy`, need their own protection at that entry point.
 
-開発時は Cookie も Bearer も届かなかった保護リクエストを記録します。拒否ログにはパス、メソッド、ステータスコードを記録します。クエリ文字列やヘッダー値は記録しません。URL パスにも認証情報を載せないでください。
+Do not combine protected APIs with Nitro's `cache` or `swr` route rules, `defineCachedEventHandler`, or a CDN cache. A cache that answers before the handler skips the user check, and inside Nitro's cache wrapper the handler sees only the request headers listed in `varies`. The guard sets `Cache-Control: private, no-store` on every response.
 
-## 既存の BFF ガードからの置き換え
+In development the guard logs protected requests that carried neither a Cookie nor a Bearer token. Denial logs record path, method and status code, never query strings or header values. Do not put credentials in URL paths either.
 
-1. 本人確認処理を `verifyUser` に切り出します。Cookie の名前、トークン検証の条件、アプリ利用資格の 403 判定を移します。
-2. 保護する各ルートの既存ハンドラーを `defineBffHandler` に移します。上流への認証情報の付与や転送をミドルウェアで行っていた場合は、ガードを通過した後に呼ぶ関数に移します。
-3. 認証フローを辿り、Cookie が未発行・削除済み・期限切れでも必要なルートに `{ public: true }` を指定します。内部専用の HTTP ルートは、サーバー関数の直接呼び出しに移します。
-4. 旧版の `apiPrefix`、`publicPaths`、`internalRequests` を削除します。旧設定が残っている場合は起動時にエラーになります。旧式の内部印とグローバル `$fetch` の差し替えも撤去します。
-5. 認証なしで BFF を呼び、対象ルートが 401 を返すことを確認します。続けて公開ルートと下記の手動項目を確認します。
+## Migrating from an existing BFF guard
 
-## 開発と確認
+1. Move the identity check into `verifyUser`, including the Cookie name, the token verification rules and the app-wide 403 rule.
+2. Move each protected route's handler into `defineBffHandler`. If middleware attached credentials or forwarded requests upstream, move that into a function the handler calls after the guard.
+3. Walk through the auth flow and add `{ public: true }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions.
+4. Remove `apiPrefix`, `publicPaths` and `internalRequests` from older versions; if they remain, startup fails with an error. Also remove any internal request marker and any replaced global `$fetch`.
+5. Call the BFF without credentials and confirm that the protected routes answer 401. Then check the public routes and the manual items below.
 
-`npm ci`、`npm run prepare:types`、`npm test`、`npm run build`。 `npm run dev` で playground を起動できます。`/api/upstream` は上流を模した応答を返し、ダミーの `Authorization: Bearer demo-user` で呼べます。
+## Development
 
-変更の検証方法や互換性の報告に必要な情報は [CONTRIBUTING.md](CONTRIBUTING.md) にまとめています。
+`npm ci`, `npm run prepare:types`, `npm test`, `npm run build`. `npm run dev` starts the playground. `/api/upstream` returns a mock upstream response and accepts the dummy `Authorization: Bearer demo-user`.
 
-- [ ] Cookie のない新しいブラウザプロファイルで、サインインからサインアウトまで完了できる。
-- [ ] サインイン済みのブラウザで通常の画面が動き、トークン更新時の API 呼び出しも通る。
-- [ ] Nitro または ofetch の更新後に統合テストを再実行する。上記の固定バージョン以降の挙動は未確認。
+[CONTRIBUTING.md](CONTRIBUTING.md) describes how to verify a change and what to include in a compatibility report.
 
-## ライセンス
+- [ ] In a fresh browser profile without Cookies, you can sign in and sign out.
+- [ ] In a signed-in browser, normal screens work and API calls during token refresh succeed.
+- [ ] After updating Nitro or ofetch, rerun the integration tests. Behavior beyond the versions listed above has not been verified.
+
+## License
 
 [MIT](LICENSE)
