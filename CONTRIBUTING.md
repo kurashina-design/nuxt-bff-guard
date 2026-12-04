@@ -1,8 +1,8 @@
-# 開発に参加する
+# Contributing
 
-Nuxt BFF Guard は、Nuxt のサーバー API に、既存の利用者検証を一か所で適用するモジュールです。認証基盤ごとの連携は `verifyUser` の実装例として歓迎します。例では、既存のセッションや Bearer の検証をどこで呼ぶかと、`viaBearer` を返す条件が分かるようにしてください。
+Nuxt BFF Guard is a module that applies your existing user verification to Nuxt server APIs in one place. Integrations with auth providers are welcome as `verifyUser` examples. Make it clear where the existing session or Bearer verification is called, and when `viaBearer` is returned as `true`.
 
-## ローカルで検証する
+## Verify locally
 
 ```sh
 npm ci
@@ -13,8 +13,8 @@ npm run build
 BFF_TEST_DIST=1 npm test
 ```
 
-統合テストはローカル HTTP サーバーを起動します。認証の失敗時にハンドラーが実行されないこと、公開ルート、同一オリジンの扱いを変える場合は、実際の HTTP 応答を確認するテストを追加または更新してください。Nuxt、Nitro、h3、ofetch の対応範囲を広げる場合は、検証したバージョンの組み合わせを変更内容に添えてください。
+The integration tests start a local HTTP server. If you change how failed authentication keeps the handler from running, how public routes work, or how same-origin requests are handled, add or update a test that checks the real HTTP response. If you extend the supported range of Nuxt, Nitro, h3 or ofetch, list the version combinations you tested with your change.
 
-## 問題を報告する
+## Reporting a problem
 
-Node.js と各依存のバージョン、関連する `bffGuard` 設定、期待したステータスと実際のステータスを添えてください。再現にはダミーの Cookie やトークンを使い、実際の認証情報や利用者データは含めないでください。
+Include the versions of Node.js and each dependency, the relevant `bffGuard` options, and the status you expected and the status you got. Use dummy Cookies and tokens to reproduce the problem; never include real credentials or user data.
