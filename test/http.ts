@@ -1,4 +1,4 @@
-import { request, createServer } from 'node:http'
+import { request } from 'node:http'
 import type { RequestOptions } from 'node:http'
 
 export function send(base: string, path: string, options: RequestOptions = {}) {
@@ -13,18 +13,4 @@ export function send(base: string, path: string, options: RequestOptions = {}) {
     req.on('error', reject)
     req.end()
   })
-}
-
-export async function upstream() {
-  const server = createServer((req, res) => {
-    res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify({ marked: Object.hasOwn(req.headers, 'x-internal-request') }))
-  })
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(0, '127.0.0.1', resolve)
-  })
-  const address = server.address()
-  if (!address || typeof address === 'string') throw new Error('No upstream address')
-  return { server, url: 'http://127.0.0.1:' + address.port }
 }

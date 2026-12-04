@@ -1,1 +1,1 @@
-export default defineEventHandler(() => ({ source: 'mock-upstream' }))
+export default defineBffHandler(() => ({ source: 'mock-upstream' }))

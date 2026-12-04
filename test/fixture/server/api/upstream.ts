@@ -1,1 +1,4 @@
-export default defineEventHandler(() => ({ source: 'mock-upstream' }))
+export default defineBffHandler((event) => {
+  setResponseHeader(event, 'x-fixture-handler', 'ran')
+  return { source: 'mock-upstream' }
+})

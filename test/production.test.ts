@@ -14,3 +14,15 @@ test('production Nuxt initialization fails when verifyUser is missing', async ()
     vi.unstubAllEnvs()
   }
 })
+
+test.each([
+  { apiPrefix: '/api' },
+  { publicPaths: ['/api/health'] },
+  { internalRequests: { enabled: true } },
+])('rejects old configuration instead of silently dropping route coverage: %j', async (legacy) => {
+  await expect(loadNuxt({
+    cwd: fileURLToPath(new URL('../playground', import.meta.url)),
+    dev: false,
+    overrides: { bffGuard: { verifyUser: './server/auth/verify-user.ts', ...legacy } },
+  })).rejects.toThrow('Legacy configuration detected')
+})

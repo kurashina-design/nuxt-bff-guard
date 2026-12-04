@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const result = import.meta.server
-  ? await $fetch.raw('/api/internal/echo', { ignoreResponseError: true })
+  ? await $fetch.raw('/api/upstream', { ignoreResponseError: true })
   : undefined
 </script>
 

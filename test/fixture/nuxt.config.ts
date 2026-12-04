@@ -5,11 +5,5 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-27',
   bffGuard: {
     verifyUser: fileURLToPath(new URL('../../playground/server/auth/verify-user.ts', import.meta.url)),
-    publicPaths: ['/api/health', '/api/session'],
-    internalRequests: {
-      enabled: true,
-      internalOnlyPaths: ['/api/internal'],
-      markFetch: 'explicit',
-    },
   },
 })

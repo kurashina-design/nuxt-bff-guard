@@ -1,1 +1,1 @@
-export default defineEventHandler(() => ({ ok: true }))
+export default defineBffHandler(() => ({ ok: true }), { public: true })
