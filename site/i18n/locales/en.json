@@ -1,0 +1,162 @@
+{
+  "nav": {
+    "docs": "Docs",
+    "examples": "Examples",
+    "github": "GitHub repository",
+    "language": "日本語",
+    "languageLabel": "Switch to Japanese"
+  },
+  "hero": {
+    "badge": "Nuxt 4 module · MIT",
+    "title": "Every BFF route checks the user. The build makes sure of it.",
+    "description": "Wrap your Nuxt server routes in defineBffHandler. Your existing auth runs first, Cookie-based writes must come from your own origin, and a route that forgets the wrapper fails the build.",
+    "examples": "See the examples",
+    "start": "Get started"
+  },
+  "features": {
+    "title": "What it does",
+    "bring": {
+      "title": "Bring your own auth",
+      "description": "One verifyUser function calls the session or token check you already have: nuxt-auth-utils, Supabase, Clerk, Firebase, Auth.js or your own JWT."
+    },
+    "build": {
+      "title": "Forgotten routes fail the build",
+      "description": "Every file under server/api must default-export defineBffHandler(...). A missing wrapper stops the build and names the file."
+    },
+    "origin": {
+      "title": "Same-origin writes",
+      "description": "POST, PUT, PATCH and DELETE with Cookies need Sec-Fetch-Site or Origin from your site. Verified Bearer clients skip the check."
+    },
+    "public": {
+      "title": "Public routes are explicit",
+      "description": "Health checks and sign-in entry points say {'{'} public: true {'}'} on the route itself, where code review can see it."
+    },
+    "outage": {
+      "title": "Outages are not sign-outs",
+      "description": "Invalid credentials answer 401 or 403. An auth backend that is down answers 503, so clients do not sign everyone out."
+    },
+    "small": {
+      "title": "Small on purpose",
+      "description": "Public Nuxt and h3 APIs only, no global middleware tricks. Rate limits, headers and CSP stay with the security tools you already use."
+    }
+  },
+  "simulator": {
+    "title": "Try a request",
+    "description": "Pick a request and see what the guard answers. The page runs the module's own decision functions in your browser.",
+    "method": "Method",
+    "credentials": "Credentials",
+    "verifyUser": "verifyUser result",
+    "public": "Public route ({'{'} public: true {'}'})",
+    "publicHelp": "Public routes do not call verifyUser.",
+    "rateLimited": "Rate limit exceeded (nuxt-security)",
+    "absent": "(not sent)",
+    "response": "Response",
+    "credential": {
+      "none": "None",
+      "cookie": "Session Cookie",
+      "bearer": "Bearer token"
+    },
+    "outcome": {
+      "accept": "Accepts the user",
+      "invalid": "Throws 401 (invalid or expired)",
+      "forbidden": "Throws 403 (user not allowed)",
+      "outage": "Throws an Error (backend down)"
+    },
+    "steps": {
+      "rateLimit": {
+        "title": "Rate limiter",
+        "description": "nuxt-security middleware, before any route handler."
+      },
+      "verify": {
+        "title": "verifyUser",
+        "description": "Your auth check. Skipped on public routes."
+      },
+      "origin": {
+        "title": "Same-origin check",
+        "description": "Write methods only. Skipped after a verified Bearer token."
+      },
+      "handler": {
+        "title": "Your handler",
+        "description": "Runs only when every step above passed."
+      }
+    },
+    "reason": {
+      "rateLimit": "The rate limiter answered first. Neither verifyUser nor the handler ran.",
+      "invalid": "verifyUser rejected the credentials. The handler did not run.",
+      "forbidden": "verifyUser knows the user but does not allow them. The handler did not run.",
+      "outage": "verifyUser failed unexpectedly, so the guard answers 503 instead of 401. Clients keep the user signed in.",
+      "origin": "A Cookie-based write without proof of your own origin. This is what blocks cross-site request forgery.",
+      "bearerSkip": "A verified Bearer token cannot be attached by another site, so the origin check is skipped.",
+      "public": "A public route: no user check, but writes still need your origin.",
+      "ok": "The user was verified and the handler ran."
+    }
+  },
+  "layers": {
+    "title": "One layer among several",
+    "description": "The guard does one job: no route handler runs for an unverified user. Combine it with the tools that own the other layers.",
+    "edge": {
+      "title": "CDN and reverse proxy",
+      "owner": "Your hosting",
+      "description": "TLS, overwrite X-Forwarded-Host and X-Forwarded-Proto. Never cache protected API responses here."
+    },
+    "security": {
+      "title": "Security middleware",
+      "owner": "nuxt-security, nuxt-csurf",
+      "description": "Headers and CSP, rate limits, request size limits, CORS for other origins. Module middleware runs after yours and before any route handler."
+    },
+    "middleware": {
+      "title": "Your Nitro middleware",
+      "owner": "server/middleware",
+      "description": "Runs for every request, before module middleware and the guard. Keep upstream calls and token forwarding out of it."
+    },
+    "guard": {
+      "title": "defineBffHandler",
+      "owner": "Nuxt BFF Guard",
+      "description": "verifyUser, the same-origin check for writes, Cache-Control: private, no-store. Checked at build time."
+    },
+    "handler": {
+      "title": "Your route handler",
+      "owner": "server/api",
+      "description": "Per-record authorization (403), calls to upstream APIs with the user's token, the actual work."
+    }
+  },
+  "home": {
+    "examples": {
+      "title": "Recipes for real stacks",
+      "description": "The module is small, so most of the work is in how you combine it. Each recipe shows complete files for one auth provider, security module or design pattern.",
+      "link": "All examples",
+      "count": "{count} recipes"
+    }
+  },
+  "install": {
+    "title": "Install"
+  },
+  "examples": {
+    "title": "Examples",
+    "description": "Complete files for common auth providers, security modules and BFF patterns.",
+    "categories": {
+      "auth": "Auth providers",
+      "security": "Security modules",
+      "patterns": "BFF patterns"
+    },
+    "categoryDescriptions": {
+      "auth": "verifyUser for nuxt-auth-utils, Auth.js, Supabase, Clerk, Firebase and plain JWT.",
+      "security": "Rate limits, headers, CSP, CSRF tokens, bot checks and CORS next to the guard.",
+      "patterns": "Sign-in routes, webhooks, upstream proxies, roles, SSR calls and more."
+    }
+  },
+  "docs": {
+    "toc": "On this page"
+  },
+  "footer": {
+    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design). Code under the MIT License.",
+    "builtWith": "Built with {nuxt}, {ui}, and {content}.",
+    "by": "An open-source project by"
+  },
+  "notFound": "Page not found",
+  "brand": {
+    "title": "About Kurashina Design",
+    "description": "Nuxt BFF Guard is an open-source project by Kurashina Design, whose brand concept is 「暮らし + いいな」.",
+    "link": "Kurashina Design on GitHub"
+  }
+}

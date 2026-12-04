@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@source "../../../content/**/*";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Hiragino Sans",
+    "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+
+:lang(ja) {
+  line-break: strict;
+}
+
+/* Keep the label column of documentation tables readable on narrow screens. */
+main table th:first-child,
+main table td:first-child {
+  min-width: 7rem;
+}

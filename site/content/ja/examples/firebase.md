@@ -1,0 +1,79 @@
+---
+title: Firebase Authentication
+description: ブラウザーにはセッション Cookie、アプリには ID トークン。エラーコードを 401 と 503 に振り分けます。
+category: auth
+order: 5
+uses: [firebase-admin, verifySessionCookie, verifyIdToken]
+---
+
+Firebase Admin SDK は、セッション Cookie を `verifySessionCookie` で、ID トークンを `verifyIdToken` で検証します。エラーには `auth/id-token-expired` のようなコードが付きます。資格情報のエラーは 401 にし、基盤のエラーは 503 として通します。
+
+```ts [server/auth/firebase-admin.ts]
+import { getApps, initializeApp } from 'firebase-admin/app'
+import { getAuth } from 'firebase-admin/auth'
+
+export const auth = getAuth(getApps()[0] ?? initializeApp())
+```
+
+```ts [server/auth/verify-user.ts]
+import { createError, getCookie, getHeader } from 'h3'
+import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
+import { auth } from './firebase-admin'
+
+// 利用者の資格情報ではなく、基盤や設定の失敗を表すコード
+const infrastructure = new Set(['auth/internal-error', 'auth/invalid-credential', 'auth/project-not-found'])
+
+export default (async (event) => {
+  const authorization = getHeader(event, 'authorization')
+  const bearer = /^Bearer[ \t]+([^\s,]+)$/i.exec(authorization ?? '')?.[1]
+  const session = getCookie(event, '__session')
+
+  if (!bearer && (authorization !== undefined || !session)) {
+    throw createError({ statusCode: 401 })
+  }
+
+  try {
+    const decoded = bearer
+      ? await auth.verifyIdToken(bearer, true)
+      : await auth.verifySessionCookie(session!, true)
+    event.context.user = { uid: decoded.uid }
+  }
+  catch (error) {
+    const code = (error as { code?: string }).code ?? ''
+    if (code.startsWith('auth/') && !infrastructure.has(code)) {
+      throw createError({ statusCode: 401 }) // 期限切れ、失効、無効化、不正な形式など
+    }
+    throw error // app/network-error など → 503
+  }
+
+  return { viaBearer: Boolean(bearer) }
+}) satisfies VerifyUser
+```
+
+2つめの引数の `true` は失効したセッションを確かめるもので、Firebase への通信が発生します。そこでの通信の失敗は `app/network-error` として届き、503 になります。
+
+::note
+Firebase が Google の公開鍵を取得できなかったとき、SDK は不正な形式のトークンと同じ `auth/argument-error` を返します。このまれな場合は 401 になります。鍵はキャッシュされるので、起きるのは鍵を更新するときだけです。
+::
+
+## セッション Cookie を作る
+
+ID トークンをセッション Cookie に換えるルートは、Cookie ができる前に動くので公開します。POST なので、自分のオリジンからであることは引き続き求めます。
+
+```ts [server/api/session.post.ts]
+import { defineBffHandler } from '#bff-guard'
+import { auth } from '../auth/firebase-admin'
+
+const expiresIn = 1000 * 60 * 60 * 24 * 5 // 5日
+
+export default defineBffHandler(async (event) => {
+  const { idToken } = await readBody<{ idToken: string }>(event)
+  const decoded = await auth.verifyIdToken(idToken).catch(() => null)
+  if (!decoded || Date.now() / 1000 - decoded.auth_time > 5 * 60) {
+    throw createError({ statusCode: 401 }) // 直前のサインインだけ受け付ける
+  }
+  const cookie = await auth.createSessionCookie(idToken, { expiresIn })
+  setCookie(event, '__session', cookie, { maxAge: expiresIn / 1000, httpOnly: true, secure: true, sameSite: 'lax', path: '/' })
+  return { ok: true }
+}, { public: true })
+```

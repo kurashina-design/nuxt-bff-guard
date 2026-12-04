@@ -1,0 +1,51 @@
+---
+title: 別のオリジンのフロントエンド
+description: Bearer トークンで BFF を呼ぶ別のアプリのために、nuxt-security で CORS を設定します。
+category: security
+order: 5
+uses: [nuxt-security, corsHandler, viaBearer]
+---
+
+BFF はふつう、自分のページから呼ばれます。別のオリジン（たとえば `https://admin.example.com`）にある2つめのフロントエンドから呼ぶ必要があるなら、Bearer トークンと CORS を使います。別のオリジンからの Cookie を使った更新は、同一オリジンの確認で拒否されます。これは意図した動きです。
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  modules: ['nuxt-security', '@kurashina-design/nuxt-bff-guard'],
+  bffGuard: {
+    verifyUser: './server/auth/verify-user.ts',
+  },
+  security: {
+    corsHandler: false, // アプリ全体では切り…
+  },
+  routeRules: {
+    // …別のオリジンが使う API だけで有効にする
+    '/api/admin/**': {
+      security: {
+        corsHandler: {
+          origin: ['https://admin.example.com'],
+          methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+          allowHeaders: ['authorization', 'content-type'],
+          credentials: false, // オリジンをまたいで Cookie は使わない
+        },
+      },
+    },
+  },
+})
+```
+
+```ts [server/auth/verify-user.ts]
+import { createError, getHeader } from 'h3'
+import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
+
+export default (async (event) => {
+  const bearer = /^Bearer[ \t]+(\S+)$/i.exec(getHeader(event, 'authorization') ?? '')?.[1]
+  if (bearer) {
+    event.context.user = await verifyAccessToken(bearer) // 無効なら 401 を投げる
+    return { viaBearer: true }
+  }
+  event.context.user = await verifySessionCookie(event) // 自分のページ
+  return { viaBearer: false }
+}) satisfies VerifyUser
+```
+
+CORS の事前確認（`OPTIONS`）には、ルーターより前に nuxt-security のミドルウェアが応答するので、`verifyUser` には届きません。続く本来のリクエストは Bearer トークンを持っています。`verifyUser` が `viaBearer: true` を返せば、ガードはオリジンの確認を省きます。他のサイトが自分だけであなたのトークンを付けることはできないからです。

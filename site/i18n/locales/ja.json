@@ -1,0 +1,162 @@
+{
+  "nav": {
+    "docs": "ドキュメント",
+    "examples": "使用例",
+    "github": "GitHub リポジトリ",
+    "language": "English",
+    "languageLabel": "英語に切り替える"
+  },
+  "hero": {
+    "badge": "Nuxt 4 モジュール · MIT",
+    "title": "BFF のすべてのルートで利用者を確かめる。漏れはビルドで止める。",
+    "description": "Nuxt のサーバールートを defineBffHandler で包むだけです。既存の認証が先に動き、Cookie を使う更新は自分のオリジンからだけ受け付けます。包み忘れたルートがあれば、ビルドが失敗します。",
+    "examples": "使用例を見る",
+    "start": "はじめる"
+  },
+  "features": {
+    "title": "できること",
+    "bring": {
+      "title": "認証は今のまま",
+      "description": "verifyUser という関数ひとつから、すでにあるセッションやトークンの検証を呼びます。nuxt-auth-utils、Supabase、Clerk、Firebase、Auth.js、独自の JWT に対応できます。"
+    },
+    "build": {
+      "title": "包み忘れはビルドで失敗",
+      "description": "server/api のすべてのファイルに defineBffHandler(...) の default export を求めます。無ければファイル名を示してビルドを止めます。"
+    },
+    "origin": {
+      "title": "更新は同一オリジンから",
+      "description": "Cookie を使う POST、PUT、PATCH、DELETE には、自分のサイトからの Sec-Fetch-Site か Origin が必要です。検証済みの Bearer は確認を省きます。"
+    },
+    "public": {
+      "title": "公開はルートで明示",
+      "description": "生存確認やサインインの入口は、ルート自身に {'{'} public: true {'}'} と書きます。コードレビューで見落としません。"
+    },
+    "outage": {
+      "title": "障害でサインアウトさせない",
+      "description": "無効な資格情報は 401 か 403 です。認証基盤が落ちているときは 503 を返すので、クライアントが利用者をサインアウトさせません。"
+    },
+    "small": {
+      "title": "あえて小さく",
+      "description": "Nuxt と h3 の公開 API だけで作り、グローバルなミドルウェアの細工はしません。レート制限、ヘッダー、CSP は、今使っているセキュリティのツールに任せます。"
+    }
+  },
+  "simulator": {
+    "title": "リクエストを試す",
+    "description": "リクエストを選ぶと、ガードの応答が分かります。このページは、モジュールと同じ判定関数をブラウザーで動かしています。",
+    "method": "メソッド",
+    "credentials": "資格情報",
+    "verifyUser": "verifyUser の結果",
+    "public": "公開ルート（{'{'} public: true {'}'}）",
+    "publicHelp": "公開ルートでは verifyUser を呼びません。",
+    "rateLimited": "レート制限を超えた（nuxt-security）",
+    "absent": "（送らない）",
+    "response": "応答",
+    "credential": {
+      "none": "なし",
+      "cookie": "セッション Cookie",
+      "bearer": "Bearer トークン"
+    },
+    "outcome": {
+      "accept": "利用者を受け入れる",
+      "invalid": "401 を投げる（無効・期限切れ）",
+      "forbidden": "403 を投げる（利用を認めない）",
+      "outage": "Error を投げる（認証基盤の障害）"
+    },
+    "steps": {
+      "rateLimit": {
+        "title": "レート制限",
+        "description": "nuxt-security のミドルウェア。どのルートのハンドラーよりも先に動きます。"
+      },
+      "verify": {
+        "title": "verifyUser",
+        "description": "あなたの認証処理。公開ルートでは呼びません。"
+      },
+      "origin": {
+        "title": "同一オリジンの確認",
+        "description": "更新系のメソッドだけ。検証済みの Bearer なら省きます。"
+      },
+      "handler": {
+        "title": "あなたのハンドラー",
+        "description": "上のすべてを通ったときだけ動きます。"
+      }
+    },
+    "reason": {
+      "rateLimit": "先にレート制限が応答しました。verifyUser もハンドラーも動いていません。",
+      "invalid": "verifyUser が資格情報を拒否しました。ハンドラーは動いていません。",
+      "forbidden": "verifyUser は利用者を確認したうえで、利用を認めませんでした。ハンドラーは動いていません。",
+      "outage": "verifyUser が想定外の失敗をしたので、ガードは 401 ではなく 503 を返します。クライアントは利用者をサインアウトさせません。",
+      "origin": "自分のオリジンからだと示せない、Cookie を使った更新です。クロスサイトリクエストフォージェリはここで止まります。",
+      "bearerSkip": "検証済みの Bearer トークンは他のサイトから付けられないので、オリジンの確認を省きます。",
+      "public": "公開ルートです。利用者は確かめませんが、更新には自分のオリジンが必要です。",
+      "ok": "利用者を確かめたうえで、ハンドラーが動きました。"
+    }
+  },
+  "layers": {
+    "title": "いくつもある層のひとつ",
+    "description": "ガードの役目はひとつだけです。確かめていない利用者のためにハンドラーを動かさないこと。ほかの層は、それぞれを受け持つツールと組み合わせます。",
+    "edge": {
+      "title": "CDN とリバースプロキシ",
+      "owner": "ホスティング",
+      "description": "TLS を終端し、X-Forwarded-Host と X-Forwarded-Proto を上書きします。保護する API の応答はここでキャッシュしません。"
+    },
+    "security": {
+      "title": "セキュリティのミドルウェア",
+      "owner": "nuxt-security、nuxt-csurf",
+      "description": "ヘッダーと CSP、レート制限、リクエストの大きさの制限、他のオリジン向けの CORS。モジュールのミドルウェアは、あなたのミドルウェアの後、どのルートのハンドラーよりも前に動きます。"
+    },
+    "middleware": {
+      "title": "あなたの Nitro ミドルウェア",
+      "owner": "server/middleware",
+      "description": "すべてのリクエストで、モジュールのミドルウェアやガードより先に動きます。上流の呼び出しやトークンの転送はここに置きません。"
+    },
+    "guard": {
+      "title": "defineBffHandler",
+      "owner": "Nuxt BFF Guard",
+      "description": "verifyUser、更新の同一オリジン確認、Cache-Control: private, no-store。包み忘れはビルド時に検査します。"
+    },
+    "handler": {
+      "title": "あなたのハンドラー",
+      "owner": "server/api",
+      "description": "レコードごとの認可（403）、利用者のトークンを付けた上流 API の呼び出し、本来の処理。"
+    }
+  },
+  "home": {
+    "examples": {
+      "title": "実際の構成に合わせたレシピ",
+      "description": "モジュールは小さいので、腕の見せどころは組み合わせ方です。認証基盤、セキュリティのモジュール、設計パターンごとに、必要なファイルをまるごと載せています。",
+      "link": "すべての使用例",
+      "count": "{count} 件"
+    }
+  },
+  "install": {
+    "title": "インストール"
+  },
+  "examples": {
+    "title": "使用例",
+    "description": "よく使う認証基盤、セキュリティのモジュール、BFF の設計パターンについて、必要なファイルをまるごと載せています。",
+    "categories": {
+      "auth": "認証基盤",
+      "security": "セキュリティのモジュール",
+      "patterns": "BFF の設計パターン"
+    },
+    "categoryDescriptions": {
+      "auth": "nuxt-auth-utils、Auth.js、Supabase、Clerk、Firebase、素の JWT のための verifyUser。",
+      "security": "レート制限、ヘッダー、CSP、CSRF トークン、ボット対策、CORS をガードと並べて使う。",
+      "patterns": "サインインのルート、Webhook、上流へのプロキシ、ロール、SSR からの呼び出しなど。"
+    }
+  },
+  "docs": {
+    "toc": "このページの内容"
+  },
+  "footer": {
+    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design). ソースコードはMITライセンスです。",
+    "builtWith": "このサイトは{nuxt}、{ui}、{content}で作っています。",
+    "by": "開発："
+  },
+  "notFound": "ページが見つかりません",
+  "brand": {
+    "title": "Kurashina Designについて",
+    "description": "Nuxt BFF Guardは、「暮らし + いいな」をブランドコンセプトとするKurashina Designが開発しているオープンソースプロジェクトです。",
+    "link": "GitHubのKurashina Design"
+  }
+}

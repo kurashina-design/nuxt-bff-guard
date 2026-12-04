@@ -1,5 +1,7 @@
 # Nuxt BFF Guard
 
+ドキュメントと使用例：https://nuxt-bff-guard.kurashina.jp （公開後）
+
 既存の認証を使って Nuxt のサーバー API を保護します。各 API を `defineBffHandler` で定義すると、利用者の検証を通過してからハンドラーが実行されます。Cookie を使う更新リクエストには同一オリジンの確認も適用します。
 
 ## 導入
@@ -75,6 +77,8 @@ import { createError, getCookie, getRequestHeader } from 'h3'
 import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
 import { auth } from './firebase-admin'
 
+const infrastructure = new Set(['auth/internal-error', 'auth/invalid-credential', 'auth/project-not-found'])
+
 export default (async (event) => {
   const authorization = getRequestHeader(event, 'authorization')
   const bearer = /^Bearer[ \t]+([^\s,]+)$/i.exec(authorization ?? '')?.[1]
@@ -87,8 +91,11 @@ export default (async (event) => {
   try {
     if (bearer) await auth.verifyIdToken(bearer)
     else if (session) await auth.verifySessionCookie(session, true)
-  } catch {
-    throw createError({ statusCode: 401 })
+  } catch (error) {
+    // 資格情報のエラー（auth/…）は 401。通信の失敗（app/network-error など）や設定の誤りはそのまま投げて 503 にする
+    const code = (error as { code?: string }).code ?? ''
+    if (code.startsWith('auth/') && !infrastructure.has(code)) throw createError({ statusCode: 401 })
+    throw error
   }
 
   return { viaBearer: Boolean(bearer) }
@@ -109,6 +116,8 @@ export default defineBffHandler(() => ({ ok: true }), { public: true })
 ```
 
 公開する更新ルートにも同一オリジン確認を適用します。サインイン前のルート自身で必要なトークン検証を行い、公開してよいデータだけを返してください。公開指定はハンドラーに紐づきます。パスの正規化方法が変わっても、別のハンドラーに公開指定が移ることはありません。公開するキャッチオールから保護対象の処理に振り分ける構成は避けてください。
+
+同一オリジン確認は公開ルートの更新にも適用されるため、`Origin` を送らない Webhook などのサーバー間の POST は、包んだルートでは 403 になります。それらは `server/routes/webhooks/` など `routePatterns` の外に置き、送り手の署名をそのハンドラーで検証してください。
 
 サーバー内でのみ必要な処理は `server/utils/` などに関数として置き、サーバーコードから直接呼び出します。HTTP API を介する場合は、SSR やサーバー内の `$fetch` にも通常の認証が必要です。
 
