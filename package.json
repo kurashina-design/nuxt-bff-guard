@@ -65,5 +65,10 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.2"
+    }
   }
 }
