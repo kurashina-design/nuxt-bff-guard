@@ -1,10 +1,13 @@
-import { addServerImports, addServerPlugin, addServerTemplate, createResolver, defineNuxtModule, getNitroVersion } from '@nuxt/kit'
+import { addServerPlugin, addServerTemplate, addTypeTemplate, createResolver, defineNuxtModule, getNitroVersion } from '@nuxt/kit'
 import { isAbsolute, resolve } from 'node:path'
 import type { H3Event } from 'h3'
+import { auditRoutes, guardImport } from './route-audit'
 
 export type VerifyUser = (event: H3Event) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
 
 export interface ModuleOptions {
+  /** Positive glob patterns relative to each Nitro server directory, prefixed with server/. */
+  routePatterns?: string[]
   writeMethods?: string[]
   /** Server module with a default VerifyUser export, relative to rootDir. */
   verifyUser?: string
@@ -25,6 +28,20 @@ export default defineNuxtModule<ModuleOptions>({
       throw new Error('[bffGuard] verifyUser is required in production')
     }
 
+    const routePatterns = options.routePatterns ?? ['server/api/**']
+    if (!Array.isArray(routePatterns) || !routePatterns.length || routePatterns.some(pattern =>
+      typeof pattern !== 'string' || !pattern.startsWith('server/') || pattern === 'server/'
+      || pattern.includes('\\') || pattern.split('/').includes('..') || pattern.slice(7).startsWith('!'))) {
+      throw new Error('[bffGuard] routePatterns must contain positive server/ glob patterns')
+    }
+    nuxt.hook('nitro:build:before', nitro => {
+      const apiDir = nitro.options.apiDir || 'api'
+      const patterns = routePatterns.map(pattern => pattern === 'server/api/**'
+        ? 'server/' + apiDir + '/**'
+        : pattern)
+      return auditRoutes(nitro.options.scanDirs, patterns, nitro.options.ignore, nuxt.options.rootDir)
+    })
+
     const verifier = options.verifyUser
       ? (isAbsolute(options.verifyUser) ? options.verifyUser : resolve(nuxt.options.rootDir, options.verifyUser))
       : undefined
@@ -42,7 +59,18 @@ export default defineNuxtModule<ModuleOptions>({
           : 'export const verifyUser = undefined',
       ].join('\n'),
     })
-    addServerImports({ name: 'defineBffHandler', from: resolve(runtime, 'guard') })
+    addServerTemplate({
+      filename: guardImport,
+      getContents: () => 'export { defineBffHandler } from ' + JSON.stringify(resolve(runtime, 'guard')),
+    })
+    addTypeTemplate({
+      filename: 'types/bff-guard.d.ts',
+      getContents: () => [
+        "declare module '#bff-guard' {",
+        '  export const defineBffHandler: typeof import(' + JSON.stringify(resolve(runtime, 'guard')) + ').defineBffHandler',
+        '}',
+      ].join('\n'),
+    }, { nitro: true })
     addServerPlugin(resolve(runtime, 'plugin'))
   },
 })

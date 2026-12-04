@@ -17,10 +17,12 @@ export default defineNuxtConfig({
 })
 ```
 
-認証が必要なルートを `defineBffHandler` で定義します。この関数はサーバーで自動インポートされます。
+認証が必要なルートを `defineBffHandler` で定義します。モジュールが提供する `#bff-guard` からインポートします。
 
 ```ts
 // server/api/orders.get.ts
+import { defineBffHandler } from '#bff-guard'
+
 export default defineBffHandler(async (event) => {
   return await listOrdersForUser(event)
 })
@@ -28,8 +30,24 @@ export default defineBffHandler(async (event) => {
 
 | 設定 | 既定値 | 動作 |
 | --- | --- | --- |
+| `routePatterns` | `['server/api/**']` | ビルド時に保護の宣言を確認するルートファイルの glob です。 |
 | `verifyUser` | 未設定 | 検証関数を default export するサーバーファイルです。プロジェクトルートからの相対パス、または絶対パスを指定します。 |
 | `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | 同一オリジン確認を行うメソッドです。GET では状態を変更しないでください。 |
+
+## 保護の宣言漏れをビルドで検出する
+
+既定では `server/api/**` のルートファイルを調べ、`#bff-guard` からインポートした `defineBffHandler` を `export default` で直接呼び出していないファイルがあれば、ビルドを失敗させます。名前付きインポートの別名は使えます。別ファイルの再エクスポートや、変数・独自ラッパーを経由した書き方は、ルートファイルで直接ラップする形へ変更してください。
+
+例えば `server/routes/private/**` も検査するには、`nuxt.config.ts` で次のように指定します。指定した配列が既定値を置き換えるため、引き続き API を保護するには `server/api/**` も含めます。
+
+```ts
+bffGuard: {
+  verifyUser: './server/auth/verify-user.ts',
+  routePatterns: ['server/api/**', 'server/routes/private/**'],
+}
+```
+
+各パターンの `server/` は Nitro のサーバー検索ディレクトリを指します。レイヤーや追加の検索ディレクトリにも同じ設定が適用されます。既定の `server/api/**` は Nitro の API ディレクトリ設定に従います。判定はビルド開始時に行います。開発サーバー起動後にルートを追加した場合は、再起動するか本番ビルドで確認してください。
 
 ## verifyUser を実装する
 
@@ -75,6 +93,8 @@ export default (async (event) => {
 
 ```ts
 // server/api/health.get.ts
+import { defineBffHandler } from '#bff-guard'
+
 export default defineBffHandler(() => ({ ok: true }), { public: true })
 ```
 
@@ -86,7 +106,7 @@ export default defineBffHandler(() => ({ ok: true }), { public: true })
 
 `Sec-Fetch-Site` があれば `same-origin` と `none` を許可します。無ければ `Origin` をリクエストのプロトコル・ホスト・ポートと照合します。信頼できるリバースプロキシが `X-Forwarded-Host` と `X-Forwarded-Proto` を設定する構成を想定しています。公開入口ではクライアント由来の転送ヘッダーを上書きしてください。検証済みの本人の Bearer を使う場合は、同一オリジン確認を省きます。
 
-保護は `defineBffHandler` を使ったルートに適用されます。モジュール登録だけで既存の API 全体に保護がかかるわけではありません。上流へのトークン付与やリクエスト送信は、ガード通過後のハンドラー内で行ってください。Nitro ミドルウェア、フック、`routeRules.proxy` などで先に転送する構成には、別途その入口での保護が必要です。
+実行時の保護は `defineBffHandler` を使ったルートに適用され、検査対象のファイルベースルートではその宣言が必須です。検査対象外のルートに保護が必要な場合は、そのルートも検査範囲に追加してください。上流へのトークン付与やリクエスト送信は、ガード通過後のハンドラー内で行ってください。Nitro ミドルウェア、フック、`routeRules.proxy` などで先に転送する構成には、別途その入口での保護が必要です。
 
 保護する API を Nitro の `cache` や `swr`、CDN キャッシュで包まないでください。キャッシュがハンドラーより先に応答すると、利用者確認が実行されません。ガードは既定で `Cache-Control: private, no-store` を設定します。
 
