@@ -27,5 +27,13 @@
     "@types/node": "22.20.7",
     "typescript": "5.9.3",
     "vue-tsc": "3.3.14"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "^8.1.2"
+    },
+    "engine.io-client": {
+      "ws": "^8.23.0"
+    }
   }
 }
