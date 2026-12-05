@@ -6,6 +6,7 @@ on:
     paths:
       - site/**
       - src/runtime/policy.ts
+      - tsconfig.json
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -32,6 +33,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
+      # The site imports src/runtime/policy.ts. Vite then reads the repository's
+      # tsconfig.json, which extends the test fixture's generated types.
+      - name: Generate the module's types
+        working-directory: .
+        run: npm ci && npx nuxt prepare test/fixture
       - run: npm ci
       # The site is served at the root of the custom domain
       # nuxt-bff-guard.kurashina.jp, so no base URL is needed. The domain is

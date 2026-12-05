@@ -60,7 +60,14 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: site/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            site/package-lock.json
+      # The site imports src/runtime/policy.ts. Vite then reads the repository's
+      # tsconfig.json, which extends the test fixture's generated types.
+      - name: Generate the module's types
+        working-directory: .
+        run: npm ci && npx nuxt prepare test/fixture
       - run: npm ci
       - name: Type check
         run: npx nuxt typecheck
