@@ -43,7 +43,7 @@ test('custom patterns accept explicit aliases and reject fake wrappers and re-ex
     await writeFile(join(server, 'api', 'out-of-scope.get.ts'), 'export default () => 200')
     await writeFile(join(server, 'routes', 'health.get.ts'), [
       "import { defineBffHandler as guard } from '#bff-guard'",
-      'export default guard(() => 200, { public: true })',
+      "export default guard(() => 200, { access: 'public' })",
     ].join('\n'))
     await expect(auditRoutes([server], ['server/routes/**'], [], root)).resolves.toBeUndefined()
 

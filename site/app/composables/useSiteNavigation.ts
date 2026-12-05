@@ -1,6 +1,6 @@
 import type { ContentNavigationItem } from '@nuxt/content'
 
-export const exampleCategories = ['auth', 'security', 'patterns'] as const
+export const exampleCategories = ['visitor', 'auth', 'security', 'patterns'] as const
 export type ExampleCategory = typeof exampleCategories[number]
 
 /** The content collections for the current locale. */

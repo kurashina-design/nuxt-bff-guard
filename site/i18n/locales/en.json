@@ -8,8 +8,8 @@
   },
   "hero": {
     "badge": "Nuxt 4 module · MIT",
-    "title": "Every BFF route checks the user. The build makes sure of it.",
-    "description": "Wrap your Nuxt server routes in defineBffHandler. Your existing auth runs first, Cookie-based writes must come from your own origin, and a route that forgets the wrapper fails the build.",
+    "title": "Nuxt server routes are open to anyone. Close them with one wrapper.",
+    "description": "Wrap your server routes in defineBffHandler. Apps with accounts check users with the auth they already have; sites without accounts answer only to their own pages. A route that forgets the wrapper fails the build.",
     "examples": "See the examples",
     "start": "Get started"
   },
@@ -29,15 +29,15 @@
     },
     "public": {
       "title": "Public routes are explicit",
-      "description": "Health checks and sign-in entry points say {'{'} public: true {'}'} on the route itself, where code review can see it."
+      "description": "Health checks and sign-in entry points say {'{'} access: 'public' {'}'} on the route itself, where code review can see it."
     },
     "outage": {
       "title": "Outages are not sign-outs",
       "description": "Invalid credentials answer 401 or 403. An auth backend that is down answers 503, so clients do not sign everyone out."
     },
-    "small": {
-      "title": "Small on purpose",
-      "description": "Public Nuxt and h3 APIs only, no global middleware tricks. Rate limits, headers and CSP stay with the security tools you already use."
+    "visitor": {
+      "title": "Sites without users, too",
+      "description": "A corporate site's contact form or a search box that calls a paid API: one line, access: 'visitor', and only fetches from your own pages reach the handler."
     }
   },
   "simulator": {
@@ -46,8 +46,6 @@
     "method": "Method",
     "credentials": "Credentials",
     "verifyUser": "verifyUser result",
-    "public": "Public route ({'{'} public: true {'}'})",
-    "publicHelp": "Public routes do not call verifyUser.",
     "rateLimited": "Rate limit exceeded (nuxt-security)",
     "absent": "(not sent)",
     "response": "Response",
@@ -69,7 +67,7 @@
       },
       "verify": {
         "title": "verifyUser",
-        "description": "Your auth check. Skipped on public routes."
+        "description": "Your auth check. Only on user routes."
       },
       "origin": {
         "title": "Same-origin check",
@@ -78,6 +76,10 @@
       "handler": {
         "title": "Your handler",
         "description": "Runs only when every step above passed."
+      },
+      "pageFetch": {
+        "title": "Page fetch check",
+        "description": "Visitor routes: every method must carry Sec-Fetch-Site: same-origin."
       }
     },
     "reason": {
@@ -88,8 +90,17 @@
       "origin": "A Cookie-based write without proof of your own origin. This is what blocks cross-site request forgery.",
       "bearerSkip": "A verified Bearer token cannot be attached by another site, so the origin check is skipped.",
       "public": "A public route: no user check, but writes still need your origin.",
-      "ok": "The user was verified and the handler ran."
-    }
+      "ok": "The user was verified and the handler ran.",
+      "visitorDenied": "Not a fetch from the site's own pages: another website, the address bar, or a client without browser headers.",
+      "visitorOk": "A fetch from the site's own pages. No user is involved."
+    },
+    "access": "Route access",
+    "accessItems": {
+      "user": "user (verifyUser)",
+      "visitor": "visitor (own pages only)",
+      "public": "public"
+    },
+    "accessHelp": "Routes without users do not call verifyUser."
   },
   "layers": {
     "title": "One layer among several",
@@ -123,7 +134,7 @@
   "home": {
     "examples": {
       "title": "Recipes for real stacks",
-      "description": "The module is small, so most of the work is in how you combine it. Each recipe shows complete files for one auth provider, security module or design pattern.",
+      "description": "The module is small, so most of the work is in how you combine it. Each recipe shows complete files for a site without users, an auth provider, a security module or a design pattern.",
       "link": "All examples",
       "count": "{count} recipes"
     }
@@ -133,13 +144,15 @@
   },
   "examples": {
     "title": "Examples",
-    "description": "Complete files for common auth providers, security modules and BFF patterns.",
+    "description": "Complete files for sites without users, common auth providers, security modules and BFF patterns.",
     "categories": {
+      "visitor": "Sites without users",
       "auth": "Auth providers",
       "security": "Security modules",
       "patterns": "BFF patterns"
     },
     "categoryDescriptions": {
+      "visitor": "Contact forms, paid API proxies and client-side data on sites without accounts.",
       "auth": "verifyUser for nuxt-auth-utils, Auth.js, Supabase, Clerk, Firebase and plain JWT.",
       "security": "Rate limits, headers, CSP, CSRF tokens, bot checks and CORS next to the guard.",
       "patterns": "Sign-in routes, webhooks, upstream proxies, roles, SSR calls and more."

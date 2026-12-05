@@ -3,6 +3,20 @@
 
 export type DenyStatus = 401 | 403 | 503
 
+/**
+ * How a route is protected.
+ * - user: verifyUser must accept the request; Cookie-based writes must come from this origin.
+ * - visitor: no user check; every request, reads included, must be a fetch from this origin's own pages.
+ * - public: no user check; writes must come from this origin.
+ */
+export type Access = 'user' | 'visitor' | 'public'
+export const accessValues: readonly Access[] = ['user', 'visitor', 'public']
+
+/** Strict Fetch Metadata check for visitor routes: only fetch() calls made by this origin's own pages pass. */
+export function isOwnPageFetch(secFetchSite: string | null) {
+  return secFetchSite === 'same-origin'
+}
+
 /** True when the Authorization header has the shape of a single Bearer token. */
 export function hasBearerShape(authorization: string | null | undefined) {
   return /^Bearer[ \t]+[^\s,]+$/i.test(authorization ?? '')

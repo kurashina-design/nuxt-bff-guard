@@ -26,3 +26,25 @@ test.each([
     overrides: { bffGuard: { verifyUser: './server/auth/verify-user.ts', ...legacy } },
   })).rejects.toThrow('Legacy configuration detected')
 })
+
+test('visitor access needs no verifyUser in production', async () => {
+  vi.stubEnv('NODE_ENV', 'production')
+  try {
+    const nuxt = await loadNuxt({
+      cwd: fileURLToPath(new URL('../playground', import.meta.url)),
+      dev: false,
+      overrides: { bffGuard: { access: 'visitor', verifyUser: '' } },
+    })
+    await nuxt.close()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('rejects an unknown access value', async () => {
+  await expect(loadNuxt({
+    cwd: fileURLToPath(new URL('../playground', import.meta.url)),
+    dev: false,
+    overrides: { bffGuard: { verifyUser: './server/auth/verify-user.ts', access: 'anyone' as never } },
+  })).rejects.toThrow("access must be 'user' or 'visitor'")
+})

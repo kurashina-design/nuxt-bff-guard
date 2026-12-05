@@ -35,7 +35,7 @@ export default defineBffHandler(async (event) => {
 
   await startSignup(email)
   return { ok: true }
-}, { public: true })
+}, { access: 'public' })
 ```
 
 ```vue [pages/signup.vue]

@@ -9,7 +9,7 @@ const examples = (locale: 'en' | 'ja') => defineCollection({
   type: 'page',
   source: { include: `${locale}/examples/**`, prefix: locale === 'en' ? '/examples' : '/ja/examples' },
   schema: z.object({
-    category: z.enum(['auth', 'security', 'patterns']),
+    category: z.enum(['visitor', 'auth', 'security', 'patterns']),
     order: z.number(),
     // Packages or APIs the recipe combines with the guard, for the gallery cards.
     uses: z.array(z.string()).default([]),

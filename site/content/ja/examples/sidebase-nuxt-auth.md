@@ -48,5 +48,5 @@ export default (async (event) => {
 ガードはヘッダーの形も自分で確かめるので、`viaBearer` が効くのは、リクエストに本当に Bearer トークンが付いているときだけです。
 
 ::note
-Auth.js のエンドポイント（既定は `/api/auth/*`）は、`server/api/auth/[...].ts` に書くモジュールの `NuxtAuthHandler` が作ります。このファイルひとつを公開にします：`export default defineBffHandler(NuxtAuthHandler({ ... }), { public: true })`。Auth.js は自分の POST エンドポイントに独自の CSRF トークンを使います。コールバックを自分のサイトから POST してくる認証基盤（Sign in with Apple のような `response_mode=form_post`）は、同一オリジンの確認で拒否されます。それらにはリダイレクト方式のコールバックを使ってください。
+Auth.js のエンドポイント（既定は `/api/auth/*`）は、`server/api/auth/[...].ts` に書くモジュールの `NuxtAuthHandler` が作ります。このファイルひとつを公開にします：`export default defineBffHandler(NuxtAuthHandler({ ... }), { access: 'public' })`。Auth.js は自分の POST エンドポイントに独自の CSRF トークンを使います。コールバックを自分のサイトから POST してくる認証基盤（Sign in with Apple のような `response_mode=form_post`）は、同一オリジンの確認で拒否されます。それらにはリダイレクト方式のコールバックを使ってください。
 ::

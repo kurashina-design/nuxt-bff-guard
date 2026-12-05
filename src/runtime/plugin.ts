@@ -1,7 +1,7 @@
-import { verifyUser } from '#bff-guard-config'
+import { settings, verifyUser } from '#bff-guard-config'
 
 export default defineNitroPlugin(() => {
-  if (process.env.NODE_ENV === 'production' && typeof verifyUser !== 'function') {
+  if (process.env.NODE_ENV === 'production' && settings.access === 'user' && typeof verifyUser !== 'function') {
     throw new Error('[bffGuard] verifyUser is required in production')
   }
 })

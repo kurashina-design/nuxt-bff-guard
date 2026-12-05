@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { failureStatus, hasBearerShape, isSameOriginRequest } from '../src/runtime/policy'
+import { failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest } from '../src/runtime/policy'
 
 test.each([
   [{ statusCode: 403 }, 403],
@@ -31,4 +31,9 @@ test('Fetch Metadata wins over Origin', () => {
   expect(isSameOriginRequest(null, 'https://evil.example', here)).toBe(false)
   expect(isSameOriginRequest(null, null, here)).toBe(false)
   expect(isSameOriginRequest(null, 'https://app.example', () => { throw new Error('bad host') })).toBe(false)
+})
+
+test('visitor fetch check passes same-origin only', () => {
+  expect(isOwnPageFetch('same-origin')).toBe(true)
+  for (const site of ['none', 'same-site', 'cross-site', '', null]) expect(isOwnPageFetch(site)).toBe(false)
 })

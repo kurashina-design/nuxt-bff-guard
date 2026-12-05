@@ -3,7 +3,7 @@ title: 公開データのキャッシュ
 description: 誰にでも同じものは、別の公開ルートでキャッシュします。
 category: patterns
 order: 8
-uses: [defineCachedFunction, '{ public: true }']
+uses: [defineCachedFunction, "access: 'public'"]
 ---
 
 保護するルートはキャッシュできません（[適用範囲とキャッシュ](/ja/docs/scope)を参照）。商品の一覧のように、どの訪問者にも同じデータならキャッシュできます。保護するルートの応答ではなく、サーバーの関数でデータをキャッシュします。
@@ -18,7 +18,7 @@ export const getCatalog = defineCachedFunction(async () => {
 import { defineBffHandler } from '#bff-guard'
 
 // 公開で、誰にでも同じ
-export default defineBffHandler(() => getCatalog(), { public: true })
+export default defineBffHandler(() => getCatalog(), { access: 'public' })
 ```
 
 ```ts [server/api/recommendations.get.ts]
@@ -37,7 +37,7 @@ export default defineBffHandler(async (event) => {
 export default defineBffHandler((event) => {
   setResponseHeader(event, 'cache-control', 'public, max-age=600')
   return getCatalog()
-}, { public: true })
+}, { access: 'public' })
 ```
 
 保護するルートでは、決してこうしないでください。

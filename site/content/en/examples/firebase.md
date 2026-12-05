@@ -75,5 +75,5 @@ export default defineBffHandler(async (event) => {
   const cookie = await auth.createSessionCookie(idToken, { expiresIn })
   setCookie(event, '__session', cookie, { maxAge: expiresIn / 1000, httpOnly: true, secure: true, sameSite: 'lax', path: '/' })
   return { ok: true }
-}, { public: true })
+}, { access: 'public' })
 ```

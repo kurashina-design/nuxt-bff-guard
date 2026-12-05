@@ -40,7 +40,7 @@ export default defineBffHandler(async (event) => {
   if (!user) throw createError({ statusCode: 401 })
   await setUserSession(event, { user: { id: user.id, name: user.name } })
   return { ok: true }
-}, { public: true })
+}, { access: 'public' })
 ```
 
 ```ts [server/api/auth/logout.post.ts]
@@ -49,7 +49,7 @@ import { defineBffHandler } from '#bff-guard'
 export default defineBffHandler(async (event) => {
   await clearUserSession(event)
   return { ok: true }
-}, { public: true })
+}, { access: 'public' })
 ```
 
 Both are POST, so the guard still requires your own origin. A forged form on another site cannot sign your users in or out.

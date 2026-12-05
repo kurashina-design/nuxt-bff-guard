@@ -1,3 +1,3 @@
 import { defineBffHandler } from '#bff-guard'
 
-export default defineBffHandler(() => ({ ok: true }), { public: true })
+export default defineBffHandler(() => ({ ok: true }), { access: 'public' })

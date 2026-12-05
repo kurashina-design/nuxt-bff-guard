@@ -6,6 +6,8 @@ import { auditRoutes, guardImport } from './route-audit'
 export type VerifyUser = (event: H3Event) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
 
 export interface ModuleOptions {
+  /** Default protection of routes: 'user' needs verifyUser; 'visitor' is for sites without user accounts. */
+  access?: 'user' | 'visitor'
   /** Positive glob patterns relative to each Nitro server directory, prefixed with server/. */
   routePatterns?: string[]
   writeMethods?: string[]
@@ -24,7 +26,11 @@ export default defineNuxtModule<ModuleOptions>({
     if (['apiPrefix', 'publicPaths', 'internalRequests'].some(key => Object.hasOwn(options, key))) {
       throw new Error('[bffGuard] Legacy configuration detected. Migrate routes to defineBffHandler first.')
     }
-    if (!options.verifyUser && process.env.NODE_ENV === 'production') {
+    const access = options.access ?? 'user'
+    if (access !== 'user' && access !== 'visitor') {
+      throw new Error("[bffGuard] access must be 'user' or 'visitor'")
+    }
+    if (access === 'user' && !options.verifyUser && process.env.NODE_ENV === 'production') {
       throw new Error('[bffGuard] verifyUser is required in production')
     }
 
@@ -46,6 +52,7 @@ export default defineNuxtModule<ModuleOptions>({
       ? (isAbsolute(options.verifyUser) ? options.verifyUser : resolve(nuxt.options.rootDir, options.verifyUser))
       : undefined
     const settings = {
+      access,
       writeMethods: (options.writeMethods ?? ['POST', 'PUT', 'PATCH', 'DELETE']).map(method => method.toUpperCase()),
       dev: nuxt.options.dev,
     }

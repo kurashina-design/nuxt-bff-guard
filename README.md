@@ -1,6 +1,9 @@
 # Nuxt BFF Guard
 
-Protect your Nuxt server API with the authentication you already have. Define each route with `defineBffHandler`: the handler runs only after your user check passes, Cookie-based writes must come from your own origin, and a route that forgets the wrapper fails the build.
+Out of the box, every Nuxt server route can be called by anyone. Nuxt BFF Guard closes that gap with one wrapper, `defineBffHandler`, and a build that fails when a route forgets it.
+
+- **Apps with user accounts:** the handler runs only after your existing user check passes, and Cookie-based writes must come from your own origin.
+- **Sites without user accounts** (a corporate site's contact form, a search box that calls a paid API): only `fetch()` calls from your own pages reach the handler.
 
 Documentation and examples: https://nuxt-bff-guard.kurashina.jp (available once the site is published)
 
@@ -37,13 +40,44 @@ export default defineBffHandler(async (event) => {
 
 | Option | Default | Description |
 | --- | --- | --- |
+| `access` | `'user'` | Default protection of routes: `'user'` needs `verifyUser`; `'visitor'` is for sites without user accounts. |
 | `routePatterns` | `['server/api/**']` | Globs of route files that must declare the guard. Checked at build time. |
-| `verifyUser` | none | Server file whose default export is the verification function. Relative to the project root, or absolute. |
+| `verifyUser` | none | Server file whose default export is the verification function. Relative to the project root, or absolute. Required in production when `access` is `'user'`. |
 | `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | Methods that need the same-origin check. Do not change state in GET. |
+
+## Sites without user accounts
+
+If your site has no sign-in at all, set `access: 'visitor'` and skip `verifyUser`.
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@kurashina-design/nuxt-bff-guard'],
+  bffGuard: { access: 'visitor' },
+})
+```
+
+```ts
+// server/api/contact.post.ts
+import { defineBffHandler } from '#bff-guard'
+
+export default defineBffHandler(async (event) => {
+  await sendMail(await readValidatedBody(event, contactSchema))
+  return { ok: true }
+})
+```
+
+A visitor route accepts a request only when the browser marks it as a fetch from your own pages (`Sec-Fetch-Site: same-origin`), for every method, reads included. Other websites cannot call it through their visitors' browsers, opening the URL directly is refused, and plain `curl` without that header gets 403. All current browsers send the header.
+
+A script can still copy the header, so this is not a lock against determined automation. Add a bot check such as Cloudflare Turnstile and rate limits to routes that send mail or spend money.
+
+Data that pages load during server-side rendering is not something to protect: anyone can open the page and read it. Server-side calls are not page fetches, so mark those routes `access: 'public'`.
+
+Routes choose their own protection with `defineBffHandler(handler, { access: 'user' | 'visitor' | 'public' })`, so a member app can also have a visitor contact form.
 
 ## Catch missing guards at build time
 
-By default the module reads every route file under `server/api/**`. If a file does not `export default` a direct call of `defineBffHandler` imported from `#bff-guard`, the build fails and lists the file. Renamed named imports are fine. Re-exports from another file, variables, and custom wrappers are rejected; wrap the handler directly in the route file instead.
+By default the module reads every route file under `server/api/**`. If a file does not `export default` a direct call of `defineBffHandler` imported from `#bff-guard`, the build fails and lists the file. Renamed named imports are fine, and so are options such as `{ access: 'public' }`. Re-exports from another file, variables, and custom wrappers are rejected; wrap the handler directly in the route file instead.
 
 To also check `server/routes/private/**`, for example, list it in `nuxt.config.ts`. Your array replaces the default, so keep `server/api/**` to go on protecting the API.
 
@@ -112,16 +146,16 @@ If your app decides app-wide access from claims, use the verified result to thro
 
 ## Public routes and server-only logic
 
-Health checks, sign-in entry points and similar routes are made public explicitly in the route definition.
+Health checks, sign-in entry points, data that pages load during SSR, and similar routes are made public explicitly in the route definition.
 
 ```ts
 // server/api/health.get.ts
 import { defineBffHandler } from '#bff-guard'
 
-export default defineBffHandler(() => ({ ok: true }), { public: true })
+export default defineBffHandler(() => ({ ok: true }), { access: 'public' })
 ```
 
-Writes to public routes still need the same-origin check. Do the token verification a sign-in route needs in the route itself, and return only data that may be public. The public flag is bound to the handler, so a change in path normalization cannot move it to another handler. Do not dispatch from a public catch-all route to protected logic.
+A public route skips the user check, but writes to it still need the same-origin check. Do the token verification a sign-in route needs in the route itself, and return only data that may be public. The access setting is bound to the handler, so a change in path normalization cannot move it to another handler. Do not dispatch from a public catch-all route to protected logic.
 
 Because public writes are also checked for the same origin, server-to-server POSTs that send no `Origin`, such as webhooks, get 403 from a wrapped route. Put them outside `routePatterns`, for example in `server/routes/webhooks/`, and verify the sender's signature in that handler.
 
@@ -141,13 +175,13 @@ In development the guard logs protected requests that carried neither a Cookie n
 
 ## What the guard does not prevent
 
-The guard stops people who are not signed in from calling your BFF, and stops other websites from using a signed-in user's browser to call it. It does not stop a signed-in user from calling the BFF directly with their own Cookie or token, for example with curl: outside a browser, `Origin` and `Sec-Fetch-Site` can be set to anything, and Bearer clients are allowed on purpose. To make that harder, verify an app attestation or bot-check token (such as Firebase App Check or Cloudflare Turnstile) in `verifyUser`, and limit the damage with rate limits and per-record authorization.
+The guard stops people who are not signed in from calling your BFF, and stops other websites from using a signed-in user's browser to call it. It does not stop a signed-in user from calling the BFF directly with their own Cookie or token, for example with curl: outside a browser, `Origin` and `Sec-Fetch-Site` can be set to anything, and Bearer clients are allowed on purpose. On a site without user accounts, the same holds for scripts that copy the `Sec-Fetch-Site` header your pages send. To make that harder, verify an app attestation or bot-check token (such as Firebase App Check or Cloudflare Turnstile) in `verifyUser`, and limit the damage with rate limits and per-record authorization.
 
 ## Migrating from an existing BFF guard
 
 1. Move the identity check into `verifyUser`, including the Cookie name, the token verification rules and the app-wide 403 rule.
 2. Move each protected route's handler into `defineBffHandler`. If middleware attached credentials or forwarded requests upstream, move that into a function the handler calls after the guard.
-3. Walk through the auth flow and add `{ public: true }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions.
+3. Walk through the auth flow and add `{ access: 'public' }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions.
 4. Remove `apiPrefix`, `publicPaths` and `internalRequests` from older versions; if they remain, startup fails with an error. Also remove any internal request marker and any replaced global `$fetch`.
 5. Call the BFF without credentials and confirm that the protected routes answer 401. Then check the public routes and the manual items below.
 

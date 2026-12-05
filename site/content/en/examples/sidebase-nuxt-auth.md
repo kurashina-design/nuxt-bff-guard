@@ -48,5 +48,5 @@ export default (async (event) => {
 The guard also checks the header shape itself, so `viaBearer` only takes effect when the request really carries a Bearer token.
 
 ::note
-The Auth.js endpoints (`/api/auth/*` by default) are created by the module's `NuxtAuthHandler`, which you write in `server/api/auth/[...].ts`. Mark that one file public: `export default defineBffHandler(NuxtAuthHandler({ ... }), { public: true })`. Auth.js applies its own CSRF token to its POST endpoints. Providers that post their callback from their own site (`response_mode=form_post`, as Sign in with Apple does) are rejected by the same-origin check; use a redirect-based callback for them.
+The Auth.js endpoints (`/api/auth/*` by default) are created by the module's `NuxtAuthHandler`, which you write in `server/api/auth/[...].ts`. Mark that one file public: `export default defineBffHandler(NuxtAuthHandler({ ... }), { access: 'public' })`. Auth.js applies its own CSRF token to its POST endpoints. Providers that post their callback from their own site (`response_mode=form_post`, as Sign in with Apple does) are rejected by the same-origin check; use a redirect-based callback for them.
 ::

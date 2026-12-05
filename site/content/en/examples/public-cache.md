@@ -3,7 +3,7 @@ title: Caching public data
 description: Cache what is the same for everyone on a separate public route.
 category: patterns
 order: 8
-uses: [defineCachedFunction, '{ public: true }']
+uses: [defineCachedFunction, "access: 'public'"]
 ---
 
 Protected routes must not be cached (see [Scope and caching](/docs/scope)). Data that is the same for every visitor, like a product catalog, can still be cached: cache the data in a server function, not the response of a protected route.
@@ -18,7 +18,7 @@ export const getCatalog = defineCachedFunction(async () => {
 import { defineBffHandler } from '#bff-guard'
 
 // Public and identical for everyone.
-export default defineBffHandler(() => getCatalog(), { public: true })
+export default defineBffHandler(() => getCatalog(), { access: 'public' })
 ```
 
 ```ts [server/api/recommendations.get.ts]
@@ -37,7 +37,7 @@ The guard still sends `Cache-Control: private, no-store` on the public route. If
 export default defineBffHandler((event) => {
   setResponseHeader(event, 'cache-control', 'public, max-age=600')
   return getCatalog()
-}, { public: true })
+}, { access: 'public' })
 ```
 
 Never do that on a protected route.

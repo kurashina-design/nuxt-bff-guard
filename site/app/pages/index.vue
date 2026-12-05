@@ -12,11 +12,11 @@ useSeoMeta({
 const features = computed(() =>
   [
     ['bring', 'i-lucide-key-round'],
+    ['visitor', 'i-lucide-building-2'],
     ['build', 'i-lucide-hammer'],
     ['origin', 'i-lucide-shield-check'],
     ['public', 'i-lucide-door-open'],
     ['outage', 'i-lucide-server-crash'],
-    ['small', 'i-lucide-feather'],
   ].map(([key, icon]) => ({
     title: t(`features.${key}.title`),
     description: t(`features.${key}.description`),

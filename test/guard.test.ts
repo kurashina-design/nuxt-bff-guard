@@ -71,3 +71,27 @@ test.each(['/api/upstream', '/api/%75pstream', '/api/upstream/'])(
     expect(response.headers['x-fixture-handler']).toBeUndefined()
   },
 )
+
+test('visitor routes accept only fetches from the site\'s own pages, for every method', async () => {
+  const ok = await get('/api/contact', { 'sec-fetch-site': 'same-origin' })
+  expect(ok.status).toBe(200)
+  expect(ok.headers['x-fixture-handler']).toBe('ran')
+  expect(ok.headers['cache-control']).toBe('private, no-store')
+  expect((await post('/api/contact', { 'sec-fetch-site': 'same-origin' })).status).toBe(200)
+
+  const rejected = [
+    {},
+    { 'sec-fetch-site': 'none' },
+    { 'sec-fetch-site': 'same-site' },
+    { 'sec-fetch-site': 'cross-site' },
+    { origin: new URL(url('/')).origin },
+    { authorization: 'Bearer demo-user', cookie: 'session=demo-user' },
+  ]
+  for (const headers of rejected) {
+    for (const send of [get, post]) {
+      const response = await send('/api/contact', headers)
+      expect(response.status, JSON.stringify(headers)).toBe(403)
+      expect(response.headers['x-fixture-handler']).toBeUndefined()
+    }
+  }
+})
