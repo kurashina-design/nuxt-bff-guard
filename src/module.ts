@@ -77,7 +77,7 @@ export default defineNuxtModule<ModuleOptions>({
         '  export const defineBffHandler: typeof import(' + JSON.stringify(resolve(runtime, 'guard')) + ').defineBffHandler',
         '}',
       ].join('\n'),
-    }, { nitro: true })
+    }, { nitro: true, nuxt: true })
     addServerPlugin(resolve(runtime, 'plugin'))
   },
 })
