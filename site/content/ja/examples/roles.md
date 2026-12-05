@@ -23,6 +23,24 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
+```ts [server/types/auth.d.ts]
+// nuxt-auth-utils：セッションに保存する利用者の項目
+declare module '#auth-utils' {
+  interface User {
+    id: string
+    status: 'active' | 'suspended'
+    roles: ('admin' | 'editor')[]
+  }
+}
+
+declare module 'h3' {
+  interface H3EventContext {
+    user?: import('#auth-utils').User
+  }
+}
+export {}
+```
+
 ```ts [server/utils/require-role.ts]
 import type { H3Event } from 'h3'
 

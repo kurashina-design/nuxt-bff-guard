@@ -40,6 +40,14 @@ declare module 'h3' {
     user?: { id: string, tenantId: string }
   }
 }
+
+// nuxt-auth-utils：セッションに保存する利用者の項目
+declare module '#auth-utils' {
+  interface User {
+    id: string
+    tenantId: string
+  }
+}
 export {}
 ```
 

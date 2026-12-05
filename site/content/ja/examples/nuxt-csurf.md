@@ -27,6 +27,8 @@ export default defineNuxtConfig({
 })
 ```
 
+nuxt-csurf 1.6.6 は `csurf` のルートルールを古い Nitro の型に宣言しているため、Nuxt 4.7 では `nuxt typecheck` やエディターが未知のプロパティとして報告します。ルールは実行時に nuxt-csurf が読むので、動作には影響しません。
+
 ブラウザーからの更新はトークンを付けて送ります。
 
 ```vue [pages/orders/[id].vue]

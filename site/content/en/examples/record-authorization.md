@@ -40,6 +40,14 @@ declare module 'h3' {
     user?: { id: string, tenantId: string }
   }
 }
+
+// nuxt-auth-utils: the fields your session stores for each user.
+declare module '#auth-utils' {
+  interface User {
+    id: string
+    tenantId: string
+  }
+}
 export {}
 ```
 

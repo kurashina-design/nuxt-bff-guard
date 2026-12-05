@@ -27,6 +27,8 @@ export default defineNuxtConfig({
 })
 ```
 
+nuxt-csurf 1.6.6 declares the `csurf` route rule for an older Nitro type, so on Nuxt 4.7 `nuxt typecheck` and your editor report it as an unknown property. The rule still works: nuxt-csurf reads it at runtime.
+
 Send writes from the browser with the token:
 
 ```vue [pages/orders/[id].vue]
