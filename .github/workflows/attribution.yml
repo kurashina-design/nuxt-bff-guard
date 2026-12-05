@@ -1,0 +1,69 @@
+name: Attribution
+
+# Fail when a commit, an annotated tag, or a pull request credits an AI tool
+# (for example a "Co-Authored-By: Claude" trailer), or when a commit's author
+# or committer is an AI tool. Every commit and tag in the history is checked,
+# so this also catches commits that were made on machines or in sessions where
+# no local hook ran.
+
+on:
+  push:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  attribution:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject AI attribution and AI identities
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          message_pattern='^[[:space:]]*(co-authored-by|claude-session|generated-by|assisted-by)[[:space:]]*:.*(claude|anthropic|openai|chatgpt|gpt-[0-9]|codex|copilot|gemini|cursor|devin|aider|noreply@anthropic)|generated (with|by) .*(claude|anthropic|codex|copilot|chatgpt|gemini|cursor|aider)|🤖'
+          identity_pattern='claude|anthropic|openai|chatgpt|codex|copilot|gemini|devin|aider'
+          failed=0
+
+          report() {
+            echo "::error::$1"
+            sed 's/^/    /'
+            failed=1
+          }
+
+          for sha in $(git rev-list HEAD); do
+            if found=$(git log -1 --format=%B "$sha" | grep -v '^#' | grep -Ei "$message_pattern"); then
+              report "Commit $sha credits an AI tool in its message:" <<< "$found"
+            fi
+            if found=$(git log -1 --format='author %an <%ae>%ncommitter %cn <%ce>' "$sha" | grep -Ei "$identity_pattern"); then
+              report "Commit $sha has an AI tool as its author or committer:" <<< "$found"
+            fi
+          done
+
+          for tag in $(git for-each-ref refs/tags --format='%(objecttype) %(refname:short)' | awk '$1 == "tag" { print $2 }'); do
+            if found=$(git for-each-ref "refs/tags/$tag" --format='%(contents)' | grep -v '^#' | grep -Ei "$message_pattern"); then
+              report "Tag $tag credits an AI tool in its message:" <<< "$found"
+            fi
+          done
+
+          PR_TITLE=${PR_TITLE:-}
+          PR_BODY=${PR_BODY:-}
+          if [ -n "${PR_TITLE}${PR_BODY}" ]; then
+            if found=$(printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -Ei "$message_pattern"); then
+              report "The pull request title or description credits an AI tool:" <<< "$found"
+            fi
+          fi
+
+          if [ "$failed" -ne 0 ]; then
+            echo "Remove these lines. Rewriting published history needs the owner's approval."
+            exit 1
+          fi
+          echo "No AI attribution found in $(git rev-list --count HEAD) commits."
