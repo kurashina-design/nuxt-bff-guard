@@ -27,8 +27,8 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
     if (access === 'visitor') {
       const site = event.headers.get('sec-fetch-site')
       if (!isOwnPageFetch(site)) {
-        if (settings.dev && site === null) {
-          console.warn('[bffGuard] Visitor route called without Sec-Fetch-Site. Calls made during SSR are not page fetches; use access: \'public\' for data that pages load on the server.', { path, method })
+        if (settings.dev) {
+          console.warn('[bffGuard] Visitor route refused a request that is not a fetch from this site\'s pages. If a page loads this route during SSR, use access: \'public\'.', { path, method, secFetchSite: site })
         }
         deny(path, method, 403)
       }

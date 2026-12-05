@@ -95,3 +95,16 @@ test('visitor routes accept only fetches from the site\'s own pages, for every m
     }
   }
 })
+
+test('SSR calls to a visitor route depend on how the page was requested', async () => {
+  // useFetch forwards the page request's headers, so the result varies by how the visitor arrived.
+  for (const [headers, status] of [
+    [{}, '403'],
+    [{ 'sec-fetch-site': 'none' }, '403'],
+    [{ 'sec-fetch-site': 'cross-site' }, '403'],
+    [{ 'sec-fetch-site': 'same-origin' }, '200'],
+  ] as const) {
+    const page = await get('/', headers)
+    expect(page.body).toContain(`SSR visitor status ${status}`)
+  }
+})

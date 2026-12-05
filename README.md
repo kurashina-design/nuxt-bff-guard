@@ -71,7 +71,7 @@ A visitor route accepts a request only when the browser marks it as a fetch from
 
 A script can still copy the header, so this is not a lock against determined automation. Add a bot check such as Cloudflare Turnstile and rate limits to routes that send mail or spend money.
 
-Data that pages load during server-side rendering is not something to protect: anyone can open the page and read it. Server-side calls are not page fetches, so mark those routes `access: 'public'`.
+Data that pages load during server-side rendering is not something to protect: anyone can open the page and read it. Mark those routes `access: 'public'`. A visitor route would give inconsistent results there: `useFetch` forwards the page request's `Sec-Fetch-Site`, so the SSR call passes when the visitor reloaded a page of your site and fails when they arrived from a search engine or typed the URL.
 
 Routes choose their own protection with `defineBffHandler(handler, { access: 'user' | 'visitor' | 'public' })`, so a member app can also have a visitor contact form.
 

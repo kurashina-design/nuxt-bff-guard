@@ -31,7 +31,7 @@ const { data: stores } = await useFetch('/api/stores', {
 
 ## 同じデータを SSR でも使う
 
-最初の結果をサーバーでも描画するなら、そのサーバー側の呼び出しはページからの fetch ではないので、visitor のルートは拒否します。描画したページは誰にでもデータを見せるので、そのルートは公開にします。
+最初の結果をサーバーでも描画するなら、visitor のルートは、訪問者の来方によって通ったり拒否されたりします。`useFetch` がページのリクエストの `Sec-Fetch-Site` を引き継ぐからです。描画したページは誰にでもデータを見せるので、そのルートは公開にします。
 
 ```ts [server/api/stores.get.ts]
 export default defineBffHandler(handler, { access: 'public' })

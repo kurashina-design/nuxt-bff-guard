@@ -31,7 +31,7 @@ const { data: stores } = await useFetch('/api/stores', {
 
 ## The same data during SSR
 
-If the page also renders the first result on the server, that server-side call is not a page fetch and a visitor route refuses it. The rendered page shows the data to anyone anyway, so make that route public instead:
+If the page also renders the first result on the server, a visitor route would pass or fail depending on how the visitor arrived, because `useFetch` forwards the page request's `Sec-Fetch-Site`. The rendered page shows the data to anyone anyway, so make that route public instead:
 
 ```ts [server/api/stores.get.ts]
 export default defineBffHandler(handler, { access: 'public' })
