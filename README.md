@@ -139,6 +139,10 @@ Do not combine protected APIs with Nitro's `cache` or `swr` route rules, `define
 
 In development the guard logs protected requests that carried neither a Cookie nor a Bearer token. Denial logs record path, method and status code, never query strings or header values. Do not put credentials in URL paths either.
 
+## What the guard does not prevent
+
+The guard stops people who are not signed in from calling your BFF, and stops other websites from using a signed-in user's browser to call it. It does not stop a signed-in user from calling the BFF directly with their own Cookie or token, for example with curl: outside a browser, `Origin` and `Sec-Fetch-Site` can be set to anything, and Bearer clients are allowed on purpose. To make that harder, verify an app attestation or bot-check token (such as Firebase App Check or Cloudflare Turnstile) in `verifyUser`, and limit the damage with rate limits and per-record authorization.
+
 ## Migrating from an existing BFF guard
 
 1. Move the identity check into `verifyUser`, including the Cookie name, the token verification rules and the app-wide 403 rule.
