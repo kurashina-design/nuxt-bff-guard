@@ -5,7 +5,7 @@ Out of the box, every Nuxt server route can be called by anyone. Nuxt BFF Guard 
 - **Apps with user accounts:** the handler runs only after your existing user check passes, and Cookie-based writes must come from your own origin.
 - **Sites without user accounts** (a corporate site's contact form, a search box that calls a paid API): only `fetch()` calls from your own pages reach the handler.
 
-Documentation and examples: https://nuxt-bff-guard.kurashina.jp (available once the site is published)
+Documentation and examples: https://nuxt-bff-guard.kurashina.jp
 
 ## Install
 
@@ -14,8 +14,6 @@ Tested with Node.js 24, Nuxt 4.7.0, Nitro 2.14.0, h3 1.15.11 and ofetch 1.5.1. T
 ```bash
 npm install @kurashina-design/nuxt-bff-guard
 ```
-
-Until the first npm release, build a tarball in this repository with `npm ci`, `npm run build` and `npm pack`, then install it in your app with `npm install /path/to/kurashina-design-nuxt-bff-guard-0.1.0.tgz`.
 
 ```ts
 // nuxt.config.ts
