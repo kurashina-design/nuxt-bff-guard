@@ -195,6 +195,10 @@ The guard stops people who are not signed in from calling your BFF, and stops ot
 - [ ] In a signed-in browser, normal screens work and API calls during token refresh succeed.
 - [ ] After updating Nitro or ofetch, rerun the integration tests. Behavior beyond the versions listed above has not been verified.
 
+## Security
+
+Report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md). Do not open a public issue for them.
+
 ## License
 
 [MIT](LICENSE)

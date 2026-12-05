@@ -1,12 +1,12 @@
 {
   "name": "@kurashina-design/nuxt-bff-guard",
   "version": "0.1.0",
-  "description": "Require an existing user check on Nuxt server API routes, and fail the build when a route forgets it",
+  "description": "Close Nuxt server API routes to outside callers: require your existing user check, or allow only fetches from your own pages, and fail the build when a route forgets the guard",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kurashina-design/nuxt-bff-guard.git"
   },
-  "homepage": "https://github.com/kurashina-design/nuxt-bff-guard#readme",
+  "homepage": "https://nuxt-bff-guard.kurashina.jp",
   "bugs": {
     "url": "https://github.com/kurashina-design/nuxt-bff-guard/issues"
   },
@@ -22,7 +22,8 @@
     "auth",
     "nitro",
     "h3",
-    "csrf"
+    "csrf",
+    "security"
   ],
   "type": "module",
   "exports": {
@@ -33,6 +34,7 @@
   },
   "files": [
     "dist",
+    "CHANGELOG.md",
     "CONTRIBUTING.md",
     "LICENSE"
   ],

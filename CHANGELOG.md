@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to Nuxt BFF Guard are recorded here.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/). While the version is 0.x, a minor version may contain breaking changes; they are listed under **Changed** or **Removed**.
+
+## [Unreleased]
+
+## [0.1.0]
+
+The first release.
+
+### Added
+
+- `defineBffHandler` from `#bff-guard`, which runs the guard before your handler and sets `Cache-Control: private, no-store`.
+- Per-route access with `{ access: 'user' | 'visitor' | 'public' }` and a default for every route with the `access` option.
+  - `user`: your `verifyUser` function must accept the request, and Cookie-based writes must come from your own origin. Verified Bearer requests skip the origin check.
+  - `visitor`, for sites without user accounts: every request, reads included, must be a `fetch()` from your own pages (`Sec-Fetch-Site: same-origin`).
+  - `public`: no user check; writes must come from your own origin.
+- `verifyUser` failures map to 403 for a 403, 401 for other 4xx errors, and 503 for anything else, so clients do not sign users out during an auth outage.
+- A build-time check that fails when a file-based route under `routePatterns` (default `server/api/**`) does not `export default` a direct call of `defineBffHandler`.
+- Production builds and startup fail when `access` is `'user'` and `verifyUser` is not set.
+
+[Unreleased]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/kurashina-design/nuxt-bff-guard/releases/tag/v0.1.0

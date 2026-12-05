@@ -1,0 +1,49 @@
+name: Bug report
+description: The guard answered with a status you did not expect, or the build check misjudged a route.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If a request gets through that the guard should refuse, do not report it here. Use private vulnerability reporting instead (see SECURITY.md).
+        Use dummy Cookies and tokens only. Never paste real credentials or user data.
+  - type: textarea
+    id: route
+    attributes:
+      label: Route and options
+      description: The route file, its `defineBffHandler` options, and the `bffGuard` options in `nuxt.config.ts`.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request
+      description: Method, path, and the relevant headers (`Sec-Fetch-Site`, `Origin`, whether a Cookie or a Bearer token was sent).
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: Expected status
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: Actual status
+    validations:
+      required: true
+  - type: input
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: A link to a minimal repository or StackBlitz project, if you have one.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `npx nuxt info`, and the versions of Nitro, h3 and Node.js.
+      render: shell
+    validations:
+      required: true

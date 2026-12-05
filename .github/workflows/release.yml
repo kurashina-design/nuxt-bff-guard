@@ -1,0 +1,57 @@
+name: Release
+
+# Publishes the package to npm. Start it from the Actions tab and choose the
+# release tag (for example v0.2.0) under "Use workflow from". The job runs in
+# the "npm" GitHub environment, so a required reviewer must approve before
+# anything is published.
+#
+# The workflow file name and the environment name are registered as the trusted
+# publisher on npm. Renaming them breaks publishing.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@kurashina-design/nuxt-bff-guard
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - name: Require the matching release tag
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$GITHUB_REF" != "refs/tags/v$version" ]; then
+            echo "::error::Run this workflow from the tag v$version, not $GITHUB_REF."
+            exit 1
+          fi
+      - name: Require npm 11.5.1 or later for trusted publishing
+        run: node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"
+      - run: npm ci
+      - run: npm run prepare:types
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+      - run: npm test
+        env:
+          BFF_TEST_DIST: "1"
+      # Trusted publishing authenticates with OIDC and adds provenance
+      # automatically. No token is used.
+      - run: npm publish --access public

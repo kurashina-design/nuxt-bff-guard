@@ -1,0 +1,18 @@
+name: Feature request or example
+description: Suggest a change, or an example for an auth provider or security module.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to protect?
+      description: The kind of app, the routes, and what the guard does not cover today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: The change or the example you have in mind. For an auth provider, show where your existing session or token check is called.
+    validations:
+      required: true
