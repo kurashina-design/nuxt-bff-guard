@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- The server no longer fails to start with `ReferenceError: defineNitroPlugin is not defined` when the module is installed from npm. 0.1.0 relied on Nitro auto-imports, which Nitro does not apply to files in `node_modules`, so every app using 0.1.0 crashed at startup. Upgrade to 0.1.1.
+
 ## [0.1.0]
 
 The first release.
@@ -21,5 +27,6 @@ The first release.
 - A build-time check that fails when a file-based route under `routePatterns` (default `server/api/**`) does not `export default` a direct call of `defineBffHandler`.
 - Production builds and startup fail when `access` is `'user'` and `verifyUser` is not set.
 
-[Unreleased]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/kurashina-design/nuxt-bff-guard/releases/tag/v0.1.0

@@ -1,6 +1,6 @@
 {
   "name": "@kurashina-design/nuxt-bff-guard",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Close Nuxt server API routes to outside callers: require your existing user check, or allow only fetches from your own pages, and fail the build when a route forgets the guard",
   "repository": {
     "type": "git",

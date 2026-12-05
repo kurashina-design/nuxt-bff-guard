@@ -1,3 +1,4 @@
+import { defineNitroPlugin } from 'nitropack/runtime'
 import { settings, verifyUser } from '#bff-guard-config'
 
 export default defineNitroPlugin(() => {
