@@ -10,12 +10,27 @@ const head = useLocaleHead()
 const otherLocale = computed(() => (locale.value === 'ja' ? 'en' : 'ja'))
 const repository = projectInfo.repository
 
+// GitHub Pages serves every page as a folder and redirects /docs/faq to /docs/faq/,
+// so canonical, hreflang and og:url name the address with the trailing slash.
+const withSlash = <T,>(url: T) => (typeof url === 'string' && !url.endsWith('/') ? `${url}/` : url)
+
 useHead(() => ({
   htmlAttrs: { lang: head.value.htmlAttrs?.lang },
-  link: head.value.link,
-  meta: head.value.meta,
+  link: head.value.link?.map(l => ({ ...l, href: withSlash(l.href) })),
+  meta: head.value.meta?.map(m => (m.property === 'og:url' ? { ...m, content: withSlash(m.content) } : m)),
   titleTemplate: (title?: string) => (title && title !== 'Nuxt BFF Guard' ? `${title} · Nuxt BFF Guard` : 'Nuxt BFF Guard'),
 }))
+
+const siteOrigin = useRuntimeConfig().public.i18n.baseUrl
+useSeoMeta({
+  ogType: 'website',
+  ogSiteName: 'Nuxt BFF Guard',
+  ogImage: () => `${siteOrigin}/${locale.value === 'ja' ? 'og-image-ja.png' : 'og-image.png'}`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: () => `Nuxt BFF Guard — ${t('hero.title')}`,
+  twitterCard: 'summary_large_image',
+})
 
 const items = computed(() => [
   { label: t('nav.docs'), to: localePath('/docs/getting-started'), active: route.path.includes('/docs/') && !route.path.endsWith('/docs/security-model') },

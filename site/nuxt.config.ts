@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 const baseURL = process.env.NUXT_APP_BASE_URL || '/'
+const siteOrigin = process.env.SITE_ORIGIN || 'https://nuxt-bff-guard.kurashina.jp'
 const langs: ('ts' | 'js' | 'vue' | 'json' | 'bash' | 'yaml' | 'http')[] = ['ts', 'js', 'vue', 'json', 'bash', 'yaml', 'http']
 
 // Examples merged into other pages (2026-12). Keep their old URLs working, in both languages.
@@ -61,7 +62,7 @@ export default defineNuxtConfig({
   },
 
   i18n: {
-    baseUrl: process.env.SITE_ORIGIN || 'https://nuxt-bff-guard.kurashina.jp',
+    baseUrl: siteOrigin,
     defaultLocale: 'en',
     strategy: 'prefix_except_default',
     detectBrowserLanguage: false,
@@ -70,6 +71,9 @@ export default defineNuxtConfig({
       { code: 'ja', language: 'ja', name: '日本語', file: 'ja.json' },
     ],
   },
+
+  // robots.txt and sitemap.xml, written by modules/seo-files.ts after prerendering.
+  seoFiles: { origin: siteOrigin, exclude: Object.keys(redirects) },
 
   routeRules: redirects,
 

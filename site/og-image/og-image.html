@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!--
+  Source of public/og-image.png and public/og-image-ja.png (1200 × 630).
+  Regenerate both with: node og-image/render.mjs  (run in site/, needs Google Chrome)
+  render.mjs passes hero.title and build.title from i18n/locales/*.json in the query.
+-->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    box-sizing: border-box;
+    padding: 72px 80px 64px;
+    display: flex; flex-direction: column;
+    background: radial-gradient(900px 500px at 100% 0%, rgba(99, 102, 241, .28), transparent 70%), #0c0a09;
+    color: #fafaf9;
+    font-family: -apple-system, "Helvetica Neue", "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+  }
+  .name { display: flex; align-items: center; gap: 20px; font-size: 44px; font-weight: 700; letter-spacing: -.01em; }
+  .name svg { width: 64px; height: 64px; }
+  h1 { margin: 56px 0 0; font-size: 64px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; max-width: 1000px; }
+  :lang(ja) h1 { font-size: 58px; line-height: 1.35; letter-spacing: 0; white-space: pre-line; }
+  .tag { margin-top: 28px; font-size: 32px; color: #a5b4fc; font-weight: 600; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: 24px; color: #a8a29e; }
+  .foot img { height: 28px; opacity: .85; }
+</style>
+</head>
+<body>
+  <div class="name">
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 6 10 14v16c0 14 9.5 24 22 28 12.5-4 22-14 22-28V14z" fill="none" stroke="#818cf8" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="32" cy="28" r="6" fill="#818cf8"/>
+      <path d="M29 32h6l2 12h-10z" fill="#818cf8"/>
+    </svg>
+    Nuxt BFF Guard
+  </div>
+  <h1 id="title"></h1>
+  <div class="tag" id="tag"></div>
+  <div class="foot">
+    <span>nuxt-bff-guard.kurashina.jp</span>
+    <img src="../public/brand/kurashina-design-logo-white.svg" alt="Kurashina Design">
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search)
+    document.documentElement.lang = params.get('lang') || 'en'
+    // Japanese: break after the first comma rather than in the middle of a phrase.
+    const title = params.get('title') || ''
+    document.getElementById('title').textContent = params.get('lang') === 'ja' ? title.replace('、', '、\n') : title
+    document.getElementById('tag').textContent = params.get('tag')
+  </script>
+</body>
+</html>
