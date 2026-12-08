@@ -144,7 +144,7 @@
   "simulator": {
     "headline": "インタラクティブデモ",
     "title": "リクエストがどう判定されるかを試す",
-    "description": "ルートの保護モードとリクエストを選ぶと、ガードが行う確認を順に表示します。コードを書く前に、どのリクエストがなぜ通るのか、なぜ拒否されるのかを確かめられます。",
+    "description": "ルートの保護モードとリクエストを選ぶと、ガードが行う確認を順に表示します。コードを書く前に、どのリクエストがなぜ通るのか、なぜ拒否されるのかを確認できます。",
     "fidelity": {
       "title": "実際のモジュールとの違い",
       "same": "モジュールの判定関数（src/runtime/policy.ts）そのものを、defineBffHandler と同じ順序でブラウザー上で実行しています。",
@@ -346,10 +346,10 @@
       "patterns": "BFF の設計パターン"
     },
     "categoryDescriptions": {
-      "visitor": "アカウントのないサイトのお問い合わせ、有料 API の中継、ブラウザーで読み込むデータ。",
+      "visitor": "アカウントのないサイトでの、ボット対策付きのお問い合わせと、ブラウザーで読み込むデータ。",
       "auth": "nuxt-auth-utils、Auth.js、Supabase、Clerk、Firebase、JWT のための verifyUser。",
-      "security": "レート制限、セキュリティヘッダー、CSRF トークン、ボット対策、CORS とガードの併用。",
-      "patterns": "ログイン用のルート、Webhook、上流 API へのプロキシ、ロール、SSR からの呼び出しなど。"
+      "security": "レート制限、セキュリティヘッダー、CSRF トークン、CORS とガードの併用。",
+      "patterns": "ロールとレコードの認可、上流 API、Webhook、SSR、モバイルアプリ、キャッシュ、テスト。"
     }
   },
   "docs": {

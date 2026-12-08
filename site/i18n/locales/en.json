@@ -346,10 +346,10 @@
       "patterns": "BFF patterns"
     },
     "categoryDescriptions": {
-      "visitor": "Contact forms, paid API proxies and client-side data on sites without accounts.",
+      "visitor": "Contact forms with a bot check, and data loaded in the browser, on sites without accounts.",
       "auth": "verifyUser for nuxt-auth-utils, Auth.js, Supabase, Clerk, Firebase and plain JWT.",
-      "security": "Rate limits, headers, CSRF tokens, bot checks and CORS next to the guard.",
-      "patterns": "Sign-in routes, webhooks, upstream proxies, roles, SSR calls and more."
+      "security": "Rate limits, security headers, CSRF tokens and CORS next to the guard.",
+      "patterns": "Roles and record checks, upstream APIs, webhooks, SSR, mobile clients, caching and tests."
     }
   },
   "docs": {

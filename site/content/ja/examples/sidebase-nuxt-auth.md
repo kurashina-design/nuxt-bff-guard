@@ -34,7 +34,7 @@ import { getToken } from '#auth'
 const sessionCookies = ['next-auth.session-token', '__Secure-next-auth.session-token']
 
 export default (async (event) => {
-  const token = await getToken({ event }) // 無い・無効なら null
+  const token = await getToken({ event }) // ない、または無効なら null
   if (!token?.sub) throw createError({ statusCode: 401 })
 
   const cookieHeader = getHeader(event, 'cookie') ?? ''

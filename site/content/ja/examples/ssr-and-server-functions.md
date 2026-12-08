@@ -42,7 +42,7 @@ export default defineBffHandler(event => listOrders(event.context.user!.id))
 ```
 
 ```ts [server/tasks/send-reminders.ts]
-// Nitro のタスク：ユーザーも HTTP も無いので、ガードは要らない
+// Nitro のタスク：ユーザーも HTTP リクエストもないので、ガードは要らない
 export default defineTask({
   meta: { description: 'Send order reminders' },
   async run() {

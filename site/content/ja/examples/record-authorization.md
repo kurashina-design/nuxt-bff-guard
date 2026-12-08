@@ -73,7 +73,7 @@ export default defineBffHandler(async (event) => {
 })
 ```
 
-default export は `defineBffHandler` のままにし、`requireRole` のような補助関数はその中で呼び出します。`export default defineAdminHandler(...)` のような独自の関数で包むと、[ビルド時チェック](/ja/docs/route-coverage)が失敗します。これは意図した動きで、保護がルートファイルの上で見えるようにするためです。
+default export は `defineBffHandler` のままにし、`requireRole` のような補助関数はその中で呼び出します。`export default defineAdminHandler(...)` のような独自の関数でルートを定義すると、[ビルド時チェック](/ja/docs/route-coverage)が失敗します。これは意図した動きで、保護がルートファイルの上で見えるようにするためです。
 
 ## レコードはハンドラーで
 

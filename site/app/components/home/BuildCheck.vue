@@ -21,7 +21,7 @@ const points = [
 <template>
   <div class="space-y-8">
     <div class="grid gap-4 lg:grid-cols-2">
-      <div>
+      <div class="min-w-0">
         <p class="mb-2 text-sm font-medium text-highlighted">
           {{ t('build.forgotten') }}
         </p>
@@ -30,7 +30,7 @@ const points = [
           :code="forgotten"
         />
       </div>
-      <div>
+      <div class="min-w-0">
         <p class="mb-2 text-sm font-medium text-highlighted">
           <code>{{ t('build.output') }}</code>
         </p>
