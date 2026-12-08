@@ -2,160 +2,354 @@
   "nav": {
     "docs": "ドキュメント",
     "examples": "使用例",
+    "security": "セキュリティモデル",
     "github": "GitHub リポジトリ",
     "language": "English",
     "languageLabel": "英語に切り替える"
   },
-  "hero": {
-    "badge": "Nuxt 4 モジュール · MIT",
-    "title": "Nuxt のサーバー API は誰でも呼べる。包むだけで閉じる。",
-    "description": "サーバーのルートを defineBffHandler で包みます。アカウントのあるアプリは今ある認証で利用者を確かめ、アカウントの無いサイトは自分のページからの呼び出しにだけ応じます。包み忘れたルートがあれば、ビルドが失敗します。",
-    "examples": "使用例を見る",
-    "start": "はじめる"
+  "common": {
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "learnMore": "詳しく見る"
   },
-  "features": {
-    "title": "できること",
-    "bring": {
-      "title": "認証は今のまま",
-      "description": "verifyUser という関数ひとつから、すでにあるセッションやトークンの検証を呼びます。nuxt-auth-utils、Supabase、Clerk、Firebase、Auth.js、独自の JWT に対応できます。"
+  "hero": {
+    "badge": "Nuxt モジュール · 1.0 未満",
+    "title": "サーバーのコードは非公開でも、API は外から呼び出せます。",
+    "description": "Nuxt BFF Guard は、Nuxt のサーバー API すべてに共通の保護を適用するモジュールです。今お使いの認証基盤をそのまま利用でき、保護漏れはビルド時に検出します。",
+    "points": {
+      "policy": "すべてのサーバー API に共通の保護",
+      "auth": "既存の認証基盤をそのまま利用",
+      "build": "保護漏れをビルド時に検出"
     },
-    "build": {
-      "title": "包み忘れはビルドで失敗",
-      "description": "server/api のすべてのファイルに defineBffHandler(...) の default export を求めます。無ければファイル名を示してビルドを止めます。"
+    "start": "はじめる",
+    "github": "GitHub で見る",
+    "status": "v{version} · Nuxt {nuxt} · MIT ライセンス"
+  },
+  "problem": {
+    "headline": "課題",
+    "title": "サーバーで動くことと、アクセスが制限されていることは別の話です",
+    "description": "server/api のコードはサーバーで実行され、ソースコードがブラウザーに渡ることはありません。一方で、それぞれのルートは公開された HTTP エンドポイントです。サイトに届くブラウザー、スクリプト、他のサーバーなら、どこからでも呼び出せます。誰に呼び出しを許すかを決めるのは、Nuxt ではなくアプリケーションの役割です。その責任は、次のような思い込みで見落とされがちです。",
+    "assumption": "よくある思い込み",
+    "reality": "実際には",
+    "items": {
+      "pages": {
+        "assumption": "ページにログインが必要なので、API も保護されている。",
+        "reality": "ページのミドルウェアが働くのは画面遷移のときだけです。/api/orders に直接送られたリクエストは通りません。"
+      },
+      "cors": {
+        "assumption": "CORS があるので、他のサイトからは呼び出せない。",
+        "reality": "CORS は、ブラウザーでどのオリジンが応答を読めるかを決める仕組みです。認証はしません。スクリプトは CORS に従いませんし、他のサイトからの通常のフォーム送信は CORS と無関係に届きます。"
+      },
+      "ssr": {
+        "assumption": "SSR なので、API を呼ぶのは自分のサーバーだけだ。",
+        "reality": "SSR を使っていても、ルートが非公開になるわけではありません。同じ URL に送られたリクエストには、誰からでも応答します。"
+      },
+      "manual": {
+        "assumption": "セッションの確認は、各ルートに書いてある。",
+        "reality": "1つのルートで書き忘れるまでは、それで動きます。どのルートで漏れているかを教えてくれる仕組みはありません。"
+      }
     },
-    "origin": {
-      "title": "更新は同一オリジンから",
-      "description": "Cookie を使う POST、PUT、PATCH、DELETE には、自分のサイトからの Sec-Fetch-Site か Origin が必要です。検証済みの Bearer は確認を省きます。"
-    },
-    "public": {
-      "title": "公開はルートで明示",
-      "description": "生存確認やサインインの入口は、ルート自身に {'{'} access: 'public' {'}'} と書きます。コードレビューで見落としません。"
-    },
-    "outage": {
-      "title": "障害でサインアウトさせない",
-      "description": "無効な資格情報は 401 か 403 です。認証基盤が落ちているときは 503 を返すので、クライアントが利用者をサインアウトさせません。"
-    },
-    "visitor": {
-      "title": "ユーザーのいないサイトにも",
-      "description": "コーポレートサイトのお問い合わせや、有料の API を呼ぶ検索ボックス。access: 'visitor' の1行で、自分のページからの fetch だけがハンドラーに届きます。"
+    "examplesTitle": "実際のアプリケーションでは",
+    "examples": {
+      "mail": "お問い合わせ用の API が、誰でもメールを送れる踏み台になる。",
+      "paid": "検索用の API を通して、有料 API の利用枠を他人のスクリプトに使われる。",
+      "csrf": "他のサイトが、ログイン中のユーザーのブラウザーを使ってデータを書き換える（クロスサイトリクエストフォージェリ）。"
     }
   },
+  "flow": {
+    "headline": "仕組み",
+    "title": "すべてのサーバー API の前に、共通のガードを",
+    "description": "各ルートに確認処理をコピーする代わりに、すべてのルートを defineBffHandler で定義します。ガードは、設定した保護モードに従ってリクエストを検証してから、ハンドラーを実行します。defineBffHandler を使っていないルートがあれば、ビルドが失敗します。",
+    "before": "導入前",
+    "after": "導入後",
+    "callers": "自分のページ、他のサイト、スクリプトからのリクエスト",
+    "manualCheck": "セッションを確認",
+    "forgotCheck": "確認なし",
+    "beforeNote": "確認処理はルートごとに書かれています。書き忘れに気づくのはビルドではなく、そのルートを呼び出した第三者です。",
+    "guard": "defineBffHandler",
+    "guardSteps": {
+      "verify": "verifyUser でユーザーを検証",
+      "origin": "Cookie を使う更新系のリクエストは、自分のオリジンからのものだけ通す",
+      "cache": "応答に private, no-store を付ける"
+    },
+    "handlerRuns": "検証を通ったリクエストだけがハンドラーに届く",
+    "buildFails": "ビルド失敗：defineBffHandler で定義されていないルート",
+    "afterNote": "ガードが確認するのは「誰が呼んでいるか」で、「どのプログラムから呼んでいるか」ではありません。正しい Bearer トークンを送るモバイルアプリや CLI は、user モードのルートを引き続き利用できます。",
+    "outcomes": {
+      "ok": "自分のページからのログイン済みユーザー",
+      "bearer": "検証済みの Bearer クライアント",
+      "anon": "認証情報なし・無効 → 401",
+      "csrf": "他のサイトからの Cookie を使った更新 → 403"
+    }
+  },
+  "build": {
+    "headline": "ビルド時チェック",
+    "title": "ルールではなく、仕組みで守る",
+    "description": "共通の関数を作るのは簡単です。難しいのは、すべてのルートがそれを使っていると保証することです。Nitro のビルド時に、モジュールは server/api 以下のファイルを構文解析し、default export が defineBffHandler の呼び出しでなければビルドを止めます。",
+    "forgotten": "ガードを付け忘れたルート",
+    "output": "nuxt build",
+    "points": {
+      "people": "開発者一人ひとりの注意力や、レビューでの気づきに頼りません。",
+      "team": "サーバー API の書き方を、チーム全体で1つにそろえられます。",
+      "early": "デプロイ前に、手元のビルドや CI で失敗します。",
+      "explicit": "公開ルートなどの例外は、そのルート自身に書くので、レビューで見落としません。"
+    },
+    "limits": "チェックの対象は、routePatterns（既定は server/api/**）に一致するファイルベースのルートです。nitro.handlers で登録したハンドラーや、他のモジュールが追加したハンドラーは対象外です。",
+    "link": "ビルド時チェックの仕組み"
+  },
+  "features": {
+    "headline": "主な機能",
+    "title": "導入すると変わること",
+    "user": {
+      "title": "ログインのあるアプリ：user モード",
+      "description": "すべてのリクエストが、ハンドラーの前に verifyUser を通ります。ルートごとにセッションの確認を書く必要はありません。"
+    },
+    "visitor": {
+      "title": "ログイン機能のないサイト：visitor モード",
+      "description": "アカウントのないサイトのお問い合わせや検索に。自分のページからの fetch() だけがハンドラーに届きます。"
+    },
+    "public": {
+      "title": "公開ルートを明示",
+      "description": "死活監視やログインの入口は、ルートに access: 'public' と書きます。例外がすべてレビューで見えます。"
+    },
+    "origin": {
+      "title": "Cookie を使う更新の CSRF 対策",
+      "description": "Cookie を使う POST・PUT・PATCH・DELETE は、自分のオリジンからのものだけを通します。検証済みの Bearer クライアントには影響しません。"
+    },
+    "outage": {
+      "title": "認証基盤の障害でログアウトさせない",
+      "description": "無効な認証情報には 401 か 403 を返します。認証基盤の障害時は 503 を返すので、クライアントがユーザーをログアウトさせません。"
+    },
+    "cache": {
+      "title": "保護した応答をキャッシュさせない",
+      "description": "ガードを適用したルートは Cache-Control: private, no-store を返します。このヘッダーに従う共有キャッシュは、あるユーザーのデータを別のユーザーに返しません。"
+    }
+  },
+  "quickStart": {
+    "headline": "クイックスタート",
+    "title": "既存のアプリに、3つの手順で導入",
+    "description": "モジュールをインストールし、既存の認証処理を呼ぶ関数を指定して、ルートを defineBffHandler で定義します。",
+    "steps": {
+      "install": "モジュールをインストール",
+      "config": "モジュールを登録し、verifyUser を指定",
+      "verify": "既存の認証処理を呼ぶ",
+      "route": "ルートを defineBffHandler で定義"
+    },
+    "compareBefore": "導入前：ルートごとに確認処理",
+    "compareAfter": "導入後：確認はガードが実行",
+    "visitorNote": "ログイン機能のないサイトでは verifyUser は不要です。代わりに access: 'visitor' を設定します。",
+    "visitorLink": "ログイン機能のないサイト",
+    "link": "導入ガイドを読む"
+  },
   "simulator": {
-    "title": "リクエストを試す",
-    "description": "リクエストを選ぶと、ガードの応答が分かります。このページは、モジュールと同じ判定関数をブラウザーで動かしています。",
+    "headline": "インタラクティブデモ",
+    "title": "リクエストがどう判定されるかを試す",
+    "description": "ルートの保護モードとリクエストを選ぶと、ガードが行う確認を順に表示します。コードを書く前に、どのリクエストがなぜ通るのか、なぜ拒否されるのかを確かめられます。",
+    "fidelity": {
+      "title": "実際のモジュールとの違い",
+      "same": "モジュールの判定関数（src/runtime/policy.ts）そのものを、defineBffHandler と同じ順序でブラウザー上で実行しています。",
+      "simulated": "シミュレーションしているもの：verifyUser の結果と、選んだリクエストヘッダー。",
+      "notIncluded": "含まないもの：Cache-Control、ログ、開発時の警告、サーバーミドルウェアやレート制限など、ガードより先に動く処理。"
+    },
+    "presetsLabel": "よくある場面を選ぶ",
+    "presets": {
+      "signedIn": "ログイン中のユーザーが保存",
+      "csrf": "他のサイトがフォームを送信",
+      "anonymous": "認証情報のないスクリプト",
+      "bearer": "トークンを送るモバイルアプリ",
+      "contact": "ログイン機能のないサイトのお問い合わせ",
+      "addressBar": "visitor の URL をアドレスバーで開く",
+      "outage": "認証基盤の障害"
+    },
     "method": "メソッド",
-    "credentials": "資格情報",
-    "verifyUser": "verifyUser の結果",
-    "rateLimited": "レート制限を超えた（nuxt-security）",
-    "absent": "（送らない）",
-    "response": "応答",
+    "methodHelp": "POST・PUT・PATCH・DELETE が更新系です。",
+    "access": "保護モード",
+    "accessHelp": "ルートごとに defineBffHandler(handler, {'{'} access {'}'}) で指定します。",
+    "accessItems": {
+      "user": "user（verifyUser）",
+      "visitor": "visitor（自分のページのみ）",
+      "public": "public"
+    },
+    "credentials": "送られる認証情報",
+    "credentialsHelp": "ユーザーを識別するためにリクエストが持つもの。",
     "credential": {
       "none": "なし",
       "cookie": "セッション Cookie",
       "bearer": "Bearer トークン"
     },
+    "verifyUser": "verifyUser の結果",
+    "verifyUserHelp": "判断するのはあなたの関数です。ガードは結果をステータスに変換します。",
+    "verifyUserSkipped": "このモードでは呼び出しません。",
     "outcome": {
-      "accept": "利用者を受け入れる",
+      "accept": "ユーザーを受け入れる",
       "invalid": "401 を投げる（無効・期限切れ）",
-      "forbidden": "403 を投げる（利用を認めない）",
+      "forbidden": "403 を投げる（利用を許可しない）",
       "outage": "Error を投げる（認証基盤の障害）"
     },
+    "secFetchSiteHelp": "ブラウザーが付ける、リクエストの送信元。スクリプトは任意の値を送れます。",
+    "originHelp": "更新系のリクエストでブラウザーが付ける、ページのオリジン。Sec-Fetch-Site がないときに使います。",
+    "absent": "（送らない）",
+    "request": "リクエスト",
+    "response": "応答",
+    "policy": "適用される保護",
+    "policies": {
+      "user": "user：verifyUser がリクエストを受け入れる必要があります。Cookie を使う更新は、自分のオリジンからのものだけ通します。",
+      "visitor": "visitor：すべてのリクエストが、このサイトのページからの fetch（Sec-Fetch-Site: same-origin）である必要があります。",
+      "public": "public：ユーザーは確認しません。更新系は自分のオリジンからのものだけ通します。"
+    },
+    "why": "判定の理由",
     "steps": {
-      "rateLimit": {
-        "title": "レート制限",
-        "description": "nuxt-security のミドルウェア。どのルートのハンドラーよりも先に動きます。"
-      },
       "verify": {
         "title": "verifyUser",
-        "description": "あなたの認証処理。user のルートでだけ呼びます。"
+        "description": "あなたの認証処理。user モードのルートでだけ呼び出します。"
       },
       "origin": {
-        "title": "同一オリジンの確認",
-        "description": "更新系のメソッドだけ。検証済みの Bearer なら省きます。"
+        "title": "同一オリジンチェック",
+        "description": "更新系のメソッドだけ。検証済みの Bearer トークンなら省略します。"
+      },
+      "pageFetch": {
+        "title": "自分のページからの fetch か",
+        "description": "visitor モード：すべてのメソッドで Sec-Fetch-Site: same-origin が必要です。"
       },
       "handler": {
         "title": "あなたのハンドラー",
-        "description": "上のすべてを通ったときだけ動きます。"
-      },
-      "pageFetch": {
-        "title": "ページからの fetch か",
-        "description": "visitor のルート：すべてのメソッドで Sec-Fetch-Site: same-origin が必要。"
+        "description": "上の確認をすべて通ったときだけ実行します。"
       }
     },
+    "state": {
+      "pass": "通過",
+      "deny": "拒否",
+      "skip": "省略"
+    },
     "reason": {
-      "rateLimit": "先にレート制限が応答しました。verifyUser もハンドラーも動いていません。",
-      "invalid": "verifyUser が資格情報を拒否しました。ハンドラーは動いていません。",
-      "forbidden": "verifyUser は利用者を確認したうえで、利用を認めませんでした。ハンドラーは動いていません。",
-      "outage": "verifyUser が想定外の失敗をしたので、ガードは 401 ではなく 503 を返します。クライアントは利用者をサインアウトさせません。",
-      "origin": "自分のオリジンからだと示せない、Cookie を使った更新です。クロスサイトリクエストフォージェリはここで止まります。",
-      "bearerSkip": "検証済みの Bearer トークンは他のサイトから付けられないので、オリジンの確認を省きます。",
-      "public": "公開ルートです。利用者は確かめませんが、更新には自分のオリジンが必要です。",
-      "ok": "利用者を確かめたうえで、ハンドラーが動きました。",
-      "visitorDenied": "サイト自身のページからの fetch ではありません。他のサイト、アドレスバー、ブラウザーのヘッダーを付けないクライアントのどれかです。",
-      "visitorOk": "サイト自身のページからの fetch です。利用者は関係しません。"
-    },
-    "access": "ルートの守り方",
-    "accessItems": {
-      "user": "user（verifyUser）",
-      "visitor": "visitor（自分のページだけ）",
-      "public": "public"
-    },
-    "accessHelp": "ユーザーのいないルートでは verifyUser を呼びません。"
+      "invalid": "verifyUser が認証情報を拒否したので、ガードは 401 を返します。ハンドラーは実行されていません。",
+      "forbidden": "verifyUser はユーザーを特定したうえで利用を許可しなかったので、ガードは 403 を返します。ハンドラーは実行されていません。",
+      "outage": "verifyUser が想定外のエラーで失敗したので、ガードは 401 ではなく 503 を返します。クライアントはユーザーをログアウトさせません。",
+      "origin": "自分のオリジンから送られたことを示せない、Cookie を使った更新です。クロスサイトリクエストフォージェリはここで止まります。",
+      "originNone": "Sec-Fetch-Site: none は、ユーザー自身がアドレスバーやブックマークから直接始めたリクエストです。他のサイトには起こせないので、更新を通します。",
+      "bearerSkip": "他のサイトは、ユーザーのリクエストに Bearer トークンを付けられません。そのため、verifyUser が受け入れた後は同一オリジンチェックを省略します。",
+      "public": "公開ルートです。ユーザーは確認せず、読み取りも制限しません。更新系は自分のオリジンからのものだけ通します。",
+      "ok": "verifyUser がユーザーを受け入れ、ハンドラーが実行されました。",
+      "visitorDenied": "このサイトのページからの fetch ではありません。他のサイト、アドレスバー、ブラウザーのヘッダーを送らないクライアントのいずれかです。",
+      "visitorOk": "このサイトのページからの fetch です。ユーザーの確認は行いません。"
+    }
   },
   "layers": {
-    "title": "いくつもある層のひとつ",
-    "description": "ガードの役目はひとつだけです。確かめていない利用者のためにハンドラーを動かさないこと。ほかの層は、それぞれを受け持つツールと組み合わせます。",
+    "headline": "アーキテクチャ",
+    "title": "セキュリティ対策の中での役割",
+    "description": "Nuxt BFF Guard の役割は1つです。ルートのハンドラーを実行してよいかを判定します。ほかの層はそれぞれのツールが担当し、ガードはそれらを置き換えずに併用します。",
+    "owner": "担当",
     "edge": {
-      "title": "CDN とリバースプロキシ",
+      "title": "CDN / WAF",
       "owner": "ホスティング",
-      "description": "TLS を終端し、X-Forwarded-Host と X-Forwarded-Proto を上書きします。保護する API の応答はここでキャッシュしません。"
+      "description": "TLS、DDoS 対策、WAF のルール。保護する API の応答はキャッシュしないようにします。"
     },
-    "security": {
-      "title": "セキュリティのミドルウェア",
-      "owner": "nuxt-security、nuxt-csurf",
-      "description": "ヘッダーと CSP、レート制限、リクエストの大きさの制限、他のオリジン向けの CORS。モジュールのミドルウェアは、あなたのミドルウェアの後、どのルートのハンドラーよりも前に動きます。"
+    "proxy": {
+      "title": "リバースプロキシ",
+      "owner": "ホスティング",
+      "description": "X-Forwarded-Host と X-Forwarded-Proto を上書きします。同一オリジンチェックはこの値を使います。"
     },
-    "middleware": {
-      "title": "あなたの Nitro ミドルウェア",
-      "owner": "server/middleware",
-      "description": "すべてのリクエストで、モジュールのミドルウェアやガードより先に動きます。上流の呼び出しやトークンの転送はここに置きません。"
+    "nitro": {
+      "title": "Nitro のルートルールとミドルウェア",
+      "owner": "routeRules、server/middleware、nuxt-security、nuxt-csurf",
+      "description": "プロキシやリダイレクト、セキュリティヘッダーと CSP、レート制限、CSRF トークン。どれもルートのハンドラーより先に動くので、ここで応答したものはガードの対象外です。"
     },
     "guard": {
-      "title": "defineBffHandler",
-      "owner": "Nuxt BFF Guard",
-      "description": "verifyUser、更新の同一オリジン確認、Cache-Control: private, no-store。包み忘れはビルド時に検査します。"
+      "title": "Nuxt BFF Guard",
+      "owner": "defineBffHandler",
+      "description": "ハンドラーを実行してよいかを判定します。verifyUser、同一オリジンチェック、visitor モードのページ確認。"
+    },
+    "auth": {
+      "title": "認証基盤",
+      "owner": "verifyUser から呼び出す",
+      "description": "「このユーザーは誰か」に答えます。"
     },
     "handler": {
-      "title": "あなたのハンドラー",
+      "title": "ルートのハンドラー",
       "owner": "server/api",
-      "description": "レコードごとの認可（403）、利用者のトークンを付けた上流 API の呼び出し、本来の処理。"
-    }
+      "description": "アプリケーション固有の認可。このユーザーがこのレコードを見てよいかを確認し、だめなら 403 を返します。"
+    },
+    "backend": {
+      "title": "バックエンド API / データベース",
+      "owner": "各サービス",
+      "description": "それぞれのアクセス制御を保ちます。できるだけユーザーのトークンで呼び出します。"
+    },
+    "note": "図の順序は、Nitro 2.14 がリクエストを処理する順です。ルートルール、server/middleware、モジュールが追加したミドルウェア、ルートの順に動きます。ホスティングの構成によっては、さらに前段の層が加わります。"
+  },
+  "integrations": {
+    "headline": "認証基盤との連携",
+    "title": "今お使いの認証基盤をそのまま",
+    "description": "verifyUser はあなたが書く関数なので、どんなセッションやトークンの検証でも呼び出せます。モジュールは特定の認証基盤に依存せず、今の認証基盤を置き換える必要もありません。",
+    "recipe": "使用例",
+    "custom": {
+      "title": "独自の認証基盤",
+      "description": "H3Event から確認できるものなら何でも。自前のセッション、API ゲートウェイが付けるヘッダー、社内のトークンサービスなど。"
+    },
+    "note": "各使用例は、記載したパッケージのバージョンで型チェックしています。実際のサービスにつないで動かしてはいません。",
+    "link": "verifyUser の書き方"
+  },
+  "securitySummary": {
+    "headline": "セキュリティモデル",
+    "title": "守れること、守れないこと",
+    "description": "セキュリティのためのモジュールは、限界がはっきりしていてこそ役に立ちます。保証することと、保証しないことをまとめます。",
+    "protects": "防げること",
+    "notCovered": "対象外のこと",
+    "yes": {
+      "anon": "有効な認証情報のない、user モードのルートへの呼び出し（401）。",
+      "csrf": "他のサイトから始まる、Cookie を使った更新（403）。",
+      "crossSite": "visitor モードのルートへの、一般的なブラウザーで自分のページから送られた fetch() 以外のリクエスト（403）。",
+      "forgotten": "routePatterns の範囲で、ガードを付け忘れたルート（ビルド失敗）。"
+    },
+    "no": {
+      "self": "ログイン済みのユーザーが、自分の認証情報を使ってスクリプトから API を呼ぶこと。",
+      "forged": "visitor モードのルートで、Sec-Fetch-Site などブラウザーのヘッダーを真似るスクリプト。ヘッダーの確認は認証ではありません。",
+      "records": "レコード単位の認可（このユーザーがこの注文を見てよいか）。これはハンドラーの役割です。",
+      "abuse": "レート制限、ボット対策、入力値の検証。nuxt-security やホスティングの機能を使います。"
+    },
+    "link": "セキュリティモデルを読む"
   },
   "home": {
     "examples": {
-      "title": "実際の構成に合わせたレシピ",
-      "description": "モジュールは小さいので、腕の見せどころは組み合わせ方です。ユーザーのいないサイト、認証基盤、セキュリティのモジュール、設計パターンごとに、必要なファイルをまるごと載せています。",
+      "headline": "使用例",
+      "title": "用途別の使用例",
+      "description": "よくある構成について、必要なファイルをまとめて掲載しています。ログイン機能のないサイト、認証基盤、他のセキュリティ対策との併用、BFF の設計パターン。",
       "link": "すべての使用例",
       "count": "{count} 件"
     }
   },
-  "install": {
-    "title": "インストール"
+  "project": {
+    "headline": "プロジェクト",
+    "title": "オープンソースで開発中（1.0 未満）",
+    "description": "Nuxt BFF Guard は MIT ライセンスで公開し、GitHub で開発しています。バージョンが 0.x の間は、マイナーバージョンでも互換性のない変更が入ることがあります。その場合は変更履歴に記載します。",
+    "version": "バージョン",
+    "nuxt": "対応する Nuxt",
+    "license": "ライセンス",
+    "runtime": "実行環境",
+    "runtimeValue": "Nitro 2、Node.js 22.19 以降または 24.11 以降",
+    "links": {
+      "github": "GitHub",
+      "npm": "npm",
+      "changelog": "変更履歴",
+      "issues": "Issues",
+      "security": "セキュリティポリシー",
+      "contributing": "開発への参加"
+    },
+    "report": "脆弱性を見つけた場合は、セキュリティポリシーに従い、GitHub から非公開で報告してください。"
   },
   "examples": {
     "title": "使用例",
-    "description": "ユーザーのいないサイト、よく使う認証基盤、セキュリティのモジュール、BFF の設計パターンについて、必要なファイルをまるごと載せています。",
+    "description": "ログイン機能のないサイト、主な認証基盤、他のセキュリティ対策との併用、BFF の設計パターンについて、必要なファイルをまとめて掲載しています。",
     "categories": {
-      "visitor": "ユーザーのいないサイト",
+      "visitor": "ログイン機能のないサイト",
       "auth": "認証基盤",
-      "security": "セキュリティのモジュール",
+      "security": "他のセキュリティ対策との併用",
       "patterns": "BFF の設計パターン"
     },
     "categoryDescriptions": {
-      "visitor": "アカウントの無いサイトのお問い合わせ、有料 API の中継、クライアント側のデータ。",
-      "auth": "nuxt-auth-utils、Auth.js、Supabase、Clerk、Firebase、素の JWT のための verifyUser。",
-      "security": "レート制限、ヘッダー、CSP、CSRF トークン、ボット対策、CORS をガードと並べて使う。",
-      "patterns": "サインインのルート、Webhook、上流へのプロキシ、ロール、SSR からの呼び出しなど。"
+      "visitor": "アカウントのないサイトのお問い合わせ、有料 API の中継、ブラウザーで読み込むデータ。",
+      "auth": "nuxt-auth-utils、Auth.js、Supabase、Clerk、Firebase、JWT のための verifyUser。",
+      "security": "レート制限、セキュリティヘッダー、CSRF トークン、ボット対策、CORS とガードの併用。",
+      "patterns": "ログイン用のルート、Webhook、上流 API へのプロキシ、ロール、SSR からの呼び出しなど。"
     }
   },
   "docs": {

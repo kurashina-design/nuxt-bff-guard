@@ -2,159 +2,353 @@
   "nav": {
     "docs": "Docs",
     "examples": "Examples",
+    "security": "Security model",
     "github": "GitHub repository",
     "language": "日本語",
     "languageLabel": "Switch to Japanese"
   },
+  "common": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "learnMore": "Learn more"
+  },
   "hero": {
-    "badge": "Nuxt 4 module · MIT",
-    "title": "Nuxt server routes are open to anyone. Close them with one wrapper.",
-    "description": "Wrap your server routes in defineBffHandler. Apps with accounts check users with the auth they already have; sites without accounts answer only to their own pages. A route that forgets the wrapper fails the build.",
-    "examples": "See the examples",
-    "start": "Get started"
+    "badge": "Nuxt module · Pre-1.0",
+    "title": "Your server-side code is private. Your API endpoints aren't.",
+    "description": "Nuxt BFF Guard applies one access policy to every Nuxt server route. It works with the authentication you already have, and fails the build when a route is left unprotected.",
+    "points": {
+      "policy": "One access policy for every server route",
+      "auth": "Works with your existing auth provider",
+      "build": "Unprotected routes fail the build"
+    },
+    "start": "Get started",
+    "github": "View on GitHub",
+    "status": "v{version} · Nuxt {nuxt} · MIT License"
+  },
+  "problem": {
+    "headline": "The problem",
+    "title": "Running on the server is not the same as access control",
+    "description": "Code in server/api runs on the server, and its source never reaches the browser. But every route is a public HTTP endpoint: any browser, script or server that can reach your site can call it. Nuxt leaves the access policy to your application, by design. Here is where that responsibility is easy to miss.",
+    "assumption": "Assumption",
+    "reality": "In practice",
+    "items": {
+      "pages": {
+        "assumption": "Pages require sign-in, so the API is protected.",
+        "reality": "Route middleware guards page navigation. A request sent straight to /api/orders never goes through it."
+      },
+      "cors": {
+        "assumption": "CORS stops other sites from calling the API.",
+        "reality": "CORS decides which origins may read a response in a browser. It authenticates no one, scripts ignore it, and a plain form POST from another site is sent without asking CORS at all."
+      },
+      "ssr": {
+        "assumption": "We use SSR, so only our server calls the API.",
+        "reality": "SSR does not make a route private. The same URL answers anyone who requests it."
+      },
+      "manual": {
+        "assumption": "Each route checks the session itself.",
+        "reality": "That works until one route forgets. Nothing tells you which route is missing the check."
+      }
+    },
+    "examplesTitle": "What this looks like in a real app",
+    "examples": {
+      "mail": "A contact form route that anyone can use to send mail through your mail service.",
+      "paid": "A search route whose paid API key any script can spend.",
+      "csrf": "Another website making a signed-in user's browser change their data (cross-site request forgery)."
+    }
+  },
+  "flow": {
+    "headline": "How it works",
+    "title": "One guard in front of every server route",
+    "description": "Instead of a check copied into each route, every route is defined with defineBffHandler. The guard verifies the request with your policy before your handler runs, and the build fails if a route does not use it.",
+    "before": "Without Nuxt BFF Guard",
+    "after": "With Nuxt BFF Guard",
+    "callers": "Requests from your pages, other websites and scripts",
+    "manualCheck": "checks the session",
+    "forgotCheck": "no check",
+    "beforeNote": "Each route carries its own check. A missing one is found by whoever calls it, not by your build.",
+    "guard": "defineBffHandler",
+    "guardSteps": {
+      "verify": "Verifies the user with your verifyUser",
+      "origin": "Requires your own origin for Cookie-based writes",
+      "cache": "Marks responses private, no-store"
+    },
+    "handlerRuns": "Your handler runs only when the request passes",
+    "buildFails": "Build fails: route not defined with defineBffHandler",
+    "afterNote": "The guard checks who is calling, not which program. A mobile app or CLI that sends a valid Bearer token still reaches user routes.",
+    "outcomes": {
+      "ok": "Signed-in user from your pages",
+      "bearer": "Verified Bearer client",
+      "anon": "No or invalid credentials → 401",
+      "csrf": "Cookie-based write from another site → 403"
+    }
+  },
+  "build": {
+    "headline": "Build-time check",
+    "title": "Secure by design, not by convention",
+    "description": "A shared helper is easy to write. Making sure every route uses it is the hard part. When Nitro builds, the module parses every file under server/api and stops the build if its default export is not a call to defineBffHandler.",
+    "forgotten": "A route that forgot the guard",
+    "output": "nuxt build",
+    "points": {
+      "people": "Does not depend on each developer remembering, or on reviewers noticing.",
+      "team": "Gives the whole team one way to write a server route.",
+      "early": "Fails locally and in CI, before the route is deployed.",
+      "explicit": "Exceptions such as public routes are written on the route itself, where review can see them."
+    },
+    "limits": "The check covers file-based routes that match routePatterns (default server/api/**). Handlers registered with nitro.handlers or added by other modules are not checked.",
+    "link": "How the build-time check works"
   },
   "features": {
-    "title": "What it does",
-    "bring": {
-      "title": "Bring your own auth",
-      "description": "One verifyUser function calls the session or token check you already have: nuxt-auth-utils, Supabase, Clerk, Firebase, Auth.js or your own JWT."
+    "headline": "Features",
+    "title": "What changes when you add it",
+    "user": {
+      "title": "Apps with sign-in: mode user",
+      "description": "Every request goes through your verifyUser before the handler runs. No more repeating the session check in each route."
     },
-    "build": {
-      "title": "Forgotten routes fail the build",
-      "description": "Every file under server/api must default-export defineBffHandler(...). A missing wrapper stops the build and names the file."
-    },
-    "origin": {
-      "title": "Same-origin writes",
-      "description": "POST, PUT, PATCH and DELETE with Cookies need Sec-Fetch-Site or Origin from your site. Verified Bearer clients skip the check."
+    "visitor": {
+      "title": "Sites without sign-in: mode visitor",
+      "description": "Contact forms or search on a site with no accounts. Only fetch() calls from your own pages reach the handler."
     },
     "public": {
       "title": "Public routes are explicit",
-      "description": "Health checks and sign-in entry points say {'{'} access: 'public' {'}'} on the route itself, where code review can see it."
+      "description": "Health checks and sign-in endpoints say access: 'public' on the route, so every exception is visible in review."
+    },
+    "origin": {
+      "title": "CSRF protection for Cookie-based writes",
+      "description": "POST, PUT, PATCH and DELETE with Cookies must come from your own origin. Verified Bearer clients are not affected."
     },
     "outage": {
-      "title": "Outages are not sign-outs",
-      "description": "Invalid credentials answer 401 or 403. An auth backend that is down answers 503, so clients do not sign everyone out."
+      "title": "An auth outage is not a sign-out",
+      "description": "Invalid credentials get 401 or 403. When your auth backend fails, the guard answers 503, so clients keep users signed in."
     },
-    "visitor": {
-      "title": "Sites without users, too",
-      "description": "A corporate site's contact form or a search box that calls a paid API: one line, access: 'visitor', and only fetches from your own pages reach the handler."
+    "cache": {
+      "title": "Protected responses are not cached",
+      "description": "Every guarded route answers with Cache-Control: private, no-store, so shared caches that honor it do not store one user's data for the next."
     }
   },
+  "quickStart": {
+    "headline": "Quick start",
+    "title": "Add it to an existing app in three steps",
+    "description": "Install the module, point it to a function that calls your existing auth check, and define your routes with defineBffHandler.",
+    "steps": {
+      "install": "Install the module",
+      "config": "Register it and point to your verifyUser",
+      "verify": "Call the check you already have",
+      "route": "Define routes with defineBffHandler"
+    },
+    "compareBefore": "Before: a check in every route",
+    "compareAfter": "After: the guard runs the check",
+    "visitorNote": "A site without sign-in needs no verifyUser: set access: 'visitor' instead.",
+    "visitorLink": "Sites without sign-in",
+    "link": "Read the full guide"
+  },
   "simulator": {
-    "title": "Try a request",
-    "description": "Pick a request and see what the guard answers. The page runs the module's own decision functions in your browser.",
+    "headline": "Interactive demo",
+    "title": "See how a request is decided",
+    "description": "Choose a route's protection mode and a request, and follow each check the guard makes. Use it to see why a request is accepted or rejected before you write any code.",
+    "fidelity": {
+      "title": "How close this is to the real module",
+      "same": "Runs the module's own decision functions (src/runtime/policy.ts) in your browser, in the same order as defineBffHandler.",
+      "simulated": "Simulated: the result of your verifyUser, and the request headers you pick.",
+      "notIncluded": "Not included: Cache-Control, logging, development warnings, and anything that runs before the guard, such as server middleware or rate limits."
+    },
+    "presetsLabel": "Try a scenario",
+    "presets": {
+      "signedIn": "Signed-in user saves data",
+      "csrf": "Another site submits a form",
+      "anonymous": "Script without credentials",
+      "bearer": "Mobile app with a token",
+      "contact": "Contact form on a site without sign-in",
+      "addressBar": "Visitor URL opened in the address bar",
+      "outage": "Auth backend is down"
+    },
     "method": "Method",
-    "credentials": "Credentials",
-    "verifyUser": "verifyUser result",
-    "rateLimited": "Rate limit exceeded (nuxt-security)",
-    "absent": "(not sent)",
-    "response": "Response",
+    "methodHelp": "POST, PUT, PATCH and DELETE are writes.",
+    "access": "Protection mode",
+    "accessHelp": "Set per route with defineBffHandler(handler, {'{'} access {'}'}).",
+    "accessItems": {
+      "user": "user (verifyUser)",
+      "visitor": "visitor (own pages only)",
+      "public": "public"
+    },
+    "credentials": "Credentials sent",
+    "credentialsHelp": "What the request carries to identify the user.",
     "credential": {
       "none": "None",
       "cookie": "Session Cookie",
       "bearer": "Bearer token"
     },
+    "verifyUser": "Your verifyUser",
+    "verifyUserHelp": "Your function decides; the guard maps the result to a status.",
+    "verifyUserSkipped": "Not called in this mode.",
     "outcome": {
       "accept": "Accepts the user",
       "invalid": "Throws 401 (invalid or expired)",
       "forbidden": "Throws 403 (user not allowed)",
       "outage": "Throws an Error (backend down)"
     },
+    "secFetchSiteHelp": "Set by the browser: where the request came from. Scripts can send any value.",
+    "originHelp": "Set by the browser on writes: the page's origin. Used when Sec-Fetch-Site is missing.",
+    "absent": "(not sent)",
+    "request": "Request",
+    "response": "Response",
+    "policy": "Applied policy",
+    "policies": {
+      "user": "user: verifyUser must accept the request. Cookie-based writes must come from this origin.",
+      "visitor": "visitor: every request must be a fetch from this site's own pages (Sec-Fetch-Site: same-origin).",
+      "public": "public: no user check. Writes must come from this origin."
+    },
+    "why": "Why",
     "steps": {
-      "rateLimit": {
-        "title": "Rate limiter",
-        "description": "nuxt-security middleware, before any route handler."
-      },
       "verify": {
         "title": "verifyUser",
         "description": "Your auth check. Only on user routes."
       },
       "origin": {
         "title": "Same-origin check",
-        "description": "Write methods only. Skipped after a verified Bearer token."
+        "description": "Writes only. Skipped after a verified Bearer token."
+      },
+      "pageFetch": {
+        "title": "Own-page fetch check",
+        "description": "Visitor routes: every method needs Sec-Fetch-Site: same-origin."
       },
       "handler": {
         "title": "Your handler",
-        "description": "Runs only when every step above passed."
-      },
-      "pageFetch": {
-        "title": "Page fetch check",
-        "description": "Visitor routes: every method must carry Sec-Fetch-Site: same-origin."
+        "description": "Runs only when every check above passed."
       }
     },
+    "state": {
+      "pass": "passed",
+      "deny": "rejected",
+      "skip": "skipped"
+    },
     "reason": {
-      "rateLimit": "The rate limiter answered first. Neither verifyUser nor the handler ran.",
-      "invalid": "verifyUser rejected the credentials. The handler did not run.",
-      "forbidden": "verifyUser knows the user but does not allow them. The handler did not run.",
+      "invalid": "verifyUser rejected the credentials, so the guard answers 401. The handler did not run.",
+      "forbidden": "verifyUser identified the user but does not allow them, so the guard answers 403. The handler did not run.",
       "outage": "verifyUser failed unexpectedly, so the guard answers 503 instead of 401. Clients keep the user signed in.",
-      "origin": "A Cookie-based write without proof of your own origin. This is what blocks cross-site request forgery.",
-      "bearerSkip": "A verified Bearer token cannot be attached by another site, so the origin check is skipped.",
-      "public": "A public route: no user check, but writes still need your origin.",
-      "ok": "The user was verified and the handler ran.",
-      "visitorDenied": "Not a fetch from the site's own pages: another website, the address bar, or a client without browser headers.",
+      "origin": "A Cookie-based write that cannot show it came from your own origin. This is how cross-site request forgery is stopped.",
+      "originNone": "Sec-Fetch-Site: none means the user started the request directly (address bar or bookmark), which another site cannot do, so the write is allowed.",
+      "bearerSkip": "Another site cannot attach a Bearer token to a user's request, so after verifyUser accepts it the origin check is skipped.",
+      "public": "A public route: no user check, and reads are not restricted. Writes still need your own origin.",
+      "ok": "verifyUser accepted the user and the handler ran.",
+      "visitorDenied": "Not a fetch from the site's own pages: another website, the address bar, or a client that does not send browser headers.",
       "visitorOk": "A fetch from the site's own pages. No user is involved."
-    },
-    "access": "Route access",
-    "accessItems": {
-      "user": "user (verifyUser)",
-      "visitor": "visitor (own pages only)",
-      "public": "public"
-    },
-    "accessHelp": "Routes without users do not call verifyUser."
+    }
   },
   "layers": {
-    "title": "One layer among several",
-    "description": "The guard does one job: no route handler runs for an unverified user. Combine it with the tools that own the other layers.",
+    "headline": "Architecture",
+    "title": "Where it fits in your security setup",
+    "description": "Nuxt BFF Guard does one job: decide whether your route handler runs. It works alongside the tools that handle the other layers, and does not replace them.",
+    "owner": "Handled by",
     "edge": {
-      "title": "CDN and reverse proxy",
+      "title": "CDN / WAF",
       "owner": "Your hosting",
-      "description": "TLS, overwrite X-Forwarded-Host and X-Forwarded-Proto. Never cache protected API responses here."
+      "description": "TLS, DDoS protection, WAF rules. Must not cache protected API responses."
     },
-    "security": {
-      "title": "Security middleware",
-      "owner": "nuxt-security, nuxt-csurf",
-      "description": "Headers and CSP, rate limits, request size limits, CORS for other origins. Module middleware runs after yours and before any route handler."
+    "proxy": {
+      "title": "Reverse proxy",
+      "owner": "Your hosting",
+      "description": "Overwrites X-Forwarded-Host and X-Forwarded-Proto, which the same-origin check relies on."
     },
-    "middleware": {
-      "title": "Your Nitro middleware",
-      "owner": "server/middleware",
-      "description": "Runs for every request, before module middleware and the guard. Keep upstream calls and token forwarding out of it."
+    "nitro": {
+      "title": "Nitro route rules and middleware",
+      "owner": "routeRules, server/middleware, nuxt-security, nuxt-csurf",
+      "description": "Proxies and redirects, security headers and CSP, rate limits, CSRF tokens. These run before any route handler, so the guard cannot protect what they answer."
     },
     "guard": {
-      "title": "defineBffHandler",
-      "owner": "Nuxt BFF Guard",
-      "description": "verifyUser, the same-origin check for writes, Cache-Control: private, no-store. Checked at build time."
+      "title": "Nuxt BFF Guard",
+      "owner": "defineBffHandler",
+      "description": "Decides whether the handler runs: verifyUser, the same-origin check, the own-page check for visitor routes."
+    },
+    "auth": {
+      "title": "Your auth provider",
+      "owner": "Called from verifyUser",
+      "description": "Answers \"who is this user?\""
     },
     "handler": {
       "title": "Your route handler",
       "owner": "server/api",
-      "description": "Per-record authorization (403), calls to upstream APIs with the user's token, the actual work."
-    }
+      "description": "Application-specific authorization: may this user see this record? Answers 403 when not."
+    },
+    "backend": {
+      "title": "Backend API / database",
+      "owner": "Your services",
+      "description": "Keeps its own access control. Call it with the user's token where possible."
+    },
+    "note": "The order shown is how Nitro 2.14 runs a request: route rules first, then server/middleware, then middleware added by modules, then the route. Your hosting may add more layers in front."
+  },
+  "integrations": {
+    "headline": "Integrations",
+    "title": "Keep the authentication you already have",
+    "description": "verifyUser is a function you write, so it can call any session or token check. The module does not depend on a specific auth provider, and you do not have to replace yours.",
+    "recipe": "Example",
+    "custom": {
+      "title": "Your own authentication",
+      "description": "Anything you can check from an H3Event: your own sessions, an API gateway's header, an internal token service."
+    },
+    "note": "Each example is type-checked against the package version it names. They have not been run against the live services.",
+    "link": "How to write verifyUser"
+  },
+  "securitySummary": {
+    "headline": "Security model",
+    "title": "What it protects, and what it does not",
+    "description": "A security module is only useful if its limits are clear. These are the guarantees and the gaps.",
+    "protects": "Protects against",
+    "notCovered": "Does not cover",
+    "yes": {
+      "anon": "Calls to user routes without valid credentials (401).",
+      "csrf": "Cookie-based writes started by other websites (403).",
+      "crossSite": "On visitor routes, requests that are not fetch() calls from your own pages in a standard browser (403).",
+      "forgotten": "Routes under routePatterns that forget the guard (build fails)."
+    },
+    "no": {
+      "self": "A signed-in user calling the API with their own credentials from a script.",
+      "forged": "Scripts that copy browser headers such as Sec-Fetch-Site on visitor routes. Header checks are not authentication.",
+      "records": "Per-record authorization: whether this user may access this order. That stays in your handler.",
+      "abuse": "Rate limits, bots and payload validation. Use nuxt-security or your hosting for those."
+    },
+    "link": "Read the security model"
   },
   "home": {
     "examples": {
-      "title": "Recipes for real stacks",
-      "description": "The module is small, so most of the work is in how you combine it. Each recipe shows complete files for a site without users, an auth provider, a security module or a design pattern.",
+      "headline": "Examples",
+      "title": "Examples by use case",
+      "description": "Complete files for common setups: sites without sign-in, auth providers, other security tools and BFF design patterns.",
       "link": "All examples",
-      "count": "{count} recipes"
+      "count": "{count} examples"
     }
   },
-  "install": {
-    "title": "Install"
+  "project": {
+    "headline": "Project",
+    "title": "Open source, and still before 1.0",
+    "description": "Nuxt BFF Guard is MIT-licensed and developed in the open. While the version is 0.x, a minor release may contain breaking changes; each one is listed in the changelog.",
+    "version": "Version",
+    "nuxt": "Supported Nuxt",
+    "license": "License",
+    "runtime": "Runtime",
+    "runtimeValue": "Nitro 2, Node.js 22.19+ or 24.11+",
+    "links": {
+      "github": "GitHub",
+      "npm": "npm",
+      "changelog": "Changelog",
+      "issues": "Issues",
+      "security": "Security policy",
+      "contributing": "Contributing"
+    },
+    "report": "Found a vulnerability? Report it privately through GitHub, as described in the security policy."
   },
   "examples": {
     "title": "Examples",
-    "description": "Complete files for sites without users, common auth providers, security modules and BFF patterns.",
+    "description": "Complete files for sites without sign-in, common auth providers, other security tools and BFF patterns.",
     "categories": {
-      "visitor": "Sites without users",
+      "visitor": "Sites without sign-in",
       "auth": "Auth providers",
-      "security": "Security modules",
+      "security": "With other security tools",
       "patterns": "BFF patterns"
     },
     "categoryDescriptions": {
       "visitor": "Contact forms, paid API proxies and client-side data on sites without accounts.",
       "auth": "verifyUser for nuxt-auth-utils, Auth.js, Supabase, Clerk, Firebase and plain JWT.",
-      "security": "Rate limits, headers, CSP, CSRF tokens, bot checks and CORS next to the guard.",
+      "security": "Rate limits, headers, CSRF tokens, bot checks and CORS next to the guard.",
       "patterns": "Sign-in routes, webhooks, upstream proxies, roles, SSR calls and more."
     }
   },

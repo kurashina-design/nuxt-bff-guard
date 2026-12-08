@@ -5,38 +5,36 @@ const localePath = useLocalePath()
 useSeoMeta({
   title: 'Nuxt BFF Guard',
   description: () => t('hero.description'),
-  ogTitle: 'Nuxt BFF Guard',
+  ogTitle: () => `Nuxt BFF Guard — ${t('hero.title')}`,
   ogDescription: () => t('hero.description'),
 })
 
+const points = [
+  { key: 'policy', icon: 'i-lucide-shield-check' },
+  { key: 'auth', icon: 'i-lucide-key-round' },
+  { key: 'build', icon: 'i-lucide-hammer' },
+]
+
+const heroCode = `import { defineBffHandler } from '#bff-guard'
+
+export default defineBffHandler(async (event) => {
+  return await listOrdersForUser(event)
+})`
+
 const features = computed(() =>
   [
-    ['bring', 'i-lucide-key-round'],
+    ['user', 'i-lucide-user-check'],
     ['visitor', 'i-lucide-building-2'],
-    ['build', 'i-lucide-hammer'],
-    ['origin', 'i-lucide-shield-check'],
     ['public', 'i-lucide-door-open'],
+    ['origin', 'i-lucide-shield-check'],
     ['outage', 'i-lucide-server-crash'],
+    ['cache', 'i-lucide-database-zap'],
   ].map(([key, icon]) => ({
     title: t(`features.${key}.title`),
     description: t(`features.${key}.description`),
     icon,
   })),
 )
-
-const snippet = `// server/api/orders.get.ts
-import { defineBffHandler } from '#bff-guard'
-
-export default defineBffHandler(async (event) => {
-  // Runs only after verifyUser accepted the request.
-  return await listOrdersForUser(event)
-})`
-
-const installs = [
-  { label: 'npm', slot: 'npm', code: 'npm install @kurashina-design/nuxt-bff-guard' },
-  { label: 'pnpm', slot: 'pnpm', code: 'pnpm add @kurashina-design/nuxt-bff-guard' },
-  { label: 'yarn', slot: 'yarn', code: 'yarn add @kurashina-design/nuxt-bff-guard' },
-]
 
 const { data: list } = await useExampleList()
 const categories = computed(() => exampleCategories
@@ -52,11 +50,8 @@ const categories = computed(() => exampleCategories
     <UPageHero
       :title="t('hero.title')"
       :description="t('hero.description')"
-      :links="[
-        { label: t('hero.examples'), to: localePath('/examples'), trailingIcon: 'i-lucide-arrow-right', size: 'xl' },
-        { label: t('hero.start'), to: localePath('/docs/getting-started'), color: 'neutral', variant: 'subtle', size: 'xl' },
-      ]"
       orientation="horizontal"
+      :ui="{ title: 'text-3xl sm:text-4xl lg:text-5xl leading-tight', description: 'text-base sm:text-lg' }"
     >
       <template #headline>
         <UBadge
@@ -64,16 +59,104 @@ const categories = computed(() => exampleCategories
           variant="subtle"
         />
       </template>
-      <pre class="overflow-x-auto rounded-lg border border-default bg-elevated p-4 text-sm"><code>{{ snippet }}</code></pre>
+
+      <template #links>
+        <div class="space-y-6">
+          <ul class="space-y-2">
+            <li
+              v-for="point in points"
+              :key="point.key"
+              class="flex items-center gap-2 text-highlighted"
+            >
+              <UIcon
+                :name="point.icon"
+                class="size-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
+              {{ t(`hero.points.${point.key}`) }}
+            </li>
+          </ul>
+          <div class="flex flex-wrap gap-3">
+            <UButton
+              :label="t('hero.start')"
+              :to="localePath('/docs/getting-started')"
+              trailing-icon="i-lucide-arrow-right"
+              size="xl"
+            />
+            <UButton
+              :label="t('hero.github')"
+              :to="projectInfo.repository"
+              target="_blank"
+              icon="i-simple-icons-github"
+              color="neutral"
+              variant="subtle"
+              size="xl"
+            />
+          </div>
+          <p class="text-sm text-muted">
+            {{ t('hero.status', { version: projectInfo.version, nuxt: projectInfo.nuxt }) }}
+          </p>
+        </div>
+      </template>
+
+      <div class="min-w-0 space-y-3">
+        <CodeBlock
+          :code="`npm install ${projectInfo.packageName}`"
+          copyable
+        />
+        <CodeBlock
+          filename="server/api/orders.get.ts"
+          :code="heroCode"
+        />
+      </div>
     </UPageHero>
 
     <UPageSection
+      id="problem"
+      :headline="t('problem.headline')"
+      :title="t('problem.title')"
+      :description="t('problem.description')"
+    >
+      <HomeProblem />
+    </UPageSection>
+
+    <UPageSection
+      id="how-it-works"
+      :headline="t('flow.headline')"
+      :title="t('flow.title')"
+      :description="t('flow.description')"
+    >
+      <HomeFlow />
+    </UPageSection>
+
+    <UPageSection
+      id="build-check"
+      :headline="t('build.headline')"
+      :title="t('build.title')"
+      :description="t('build.description')"
+    >
+      <HomeBuildCheck />
+    </UPageSection>
+
+    <UPageSection
+      id="features"
+      :headline="t('features.headline')"
       :title="t('features.title')"
       :features="features"
     />
 
     <UPageSection
+      id="quick-start"
+      :headline="t('quickStart.headline')"
+      :title="t('quickStart.title')"
+      :description="t('quickStart.description')"
+    >
+      <HomeQuickStart />
+    </UPageSection>
+
+    <UPageSection
       id="simulator"
+      :headline="t('simulator.headline')"
       :title="t('simulator.title')"
       :description="t('simulator.description')"
     >
@@ -81,6 +164,8 @@ const categories = computed(() => exampleCategories
     </UPageSection>
 
     <UPageSection
+      id="architecture"
+      :headline="t('layers.headline')"
       :title="t('layers.title')"
       :description="t('layers.description')"
     >
@@ -88,9 +173,29 @@ const categories = computed(() => exampleCategories
     </UPageSection>
 
     <UPageSection
+      id="integrations"
+      :headline="t('integrations.headline')"
+      :title="t('integrations.title')"
+      :description="t('integrations.description')"
+    >
+      <HomeIntegrations />
+    </UPageSection>
+
+    <UPageSection
+      id="security"
+      :headline="t('securitySummary.headline')"
+      :title="t('securitySummary.title')"
+      :description="t('securitySummary.description')"
+    >
+      <HomeSecuritySummary />
+    </UPageSection>
+
+    <UPageSection
+      id="examples"
+      :headline="t('home.examples.headline')"
       :title="t('home.examples.title')"
       :description="t('home.examples.description')"
-      :links="[{ label: t('home.examples.link'), to: localePath('/examples'), trailingIcon: 'i-lucide-arrow-right' }]"
+      :links="[{ label: t('home.examples.link'), to: localePath('/examples'), trailingIcon: 'i-lucide-arrow-right', color: 'neutral', variant: 'outline' }]"
     >
       <UPageGrid>
         <UPageCard
@@ -108,19 +213,13 @@ const categories = computed(() => exampleCategories
       </UPageGrid>
     </UPageSection>
 
-    <UPageSection :title="t('install.title')">
-      <UTabs
-        :items="installs"
-        class="max-w-2xl mx-auto w-full"
-      >
-        <template
-          v-for="item in installs"
-          :key="item.slot"
-          #[item.slot]
-        >
-          <pre class="text-sm bg-elevated rounded-md p-4 overflow-x-auto"><code>{{ item.code }}</code></pre>
-        </template>
-      </UTabs>
+    <UPageSection
+      id="project"
+      :headline="t('project.headline')"
+      :title="t('project.title')"
+      :description="t('project.description')"
+    >
+      <HomeProjectInfo />
     </UPageSection>
 
     <UPageSection

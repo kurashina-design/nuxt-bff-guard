@@ -8,7 +8,7 @@ const route = useRoute()
 const head = useLocaleHead()
 
 const otherLocale = computed(() => (locale.value === 'ja' ? 'en' : 'ja'))
-const repository = 'https://github.com/kurashina-design/nuxt-bff-guard'
+const repository = projectInfo.repository
 
 useHead(() => ({
   htmlAttrs: { lang: head.value.htmlAttrs?.lang },
@@ -18,9 +18,13 @@ useHead(() => ({
 }))
 
 const items = computed(() => [
-  { label: t('nav.docs'), to: localePath('/docs/getting-started'), active: route.path.includes('/docs/') },
+  { label: t('nav.docs'), to: localePath('/docs/getting-started'), active: route.path.includes('/docs/') && !route.path.endsWith('/docs/security-model') },
   { label: t('nav.examples'), to: localePath('/examples'), active: route.path.includes('/examples') },
+  { label: t('nav.security'), to: localePath('/docs/security-model'), active: route.path.endsWith('/docs/security-model') },
 ])
+
+const footerLinks = computed(() => (['github', 'npm', 'changelog', 'issues', 'security', 'contributing'] as const)
+  .map(key => ({ label: t(`project.links.${key}`), to: projectInfo.links[key] })))
 
 const { docsNavigation, examplesNavigation } = await useSiteNavigation()
 </script>
@@ -95,6 +99,22 @@ const { docsNavigation, examplesNavigation } = await useSiteNavigation()
           <p>{{ t('footer.copyright') }}</p>
         </div>
       </template>
+      <nav :aria-label="t('project.headline')">
+        <ul class="flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+          <li
+            v-for="link in footerLinks"
+            :key="link.label"
+          >
+            <ULink
+              :to="link.to"
+              target="_blank"
+              class="text-muted hover:text-highlighted"
+            >
+              {{ link.label }}
+            </ULink>
+          </li>
+        </ul>
+      </nav>
       <template #right>
         <i18n-t
           keypath="footer.builtWith"
