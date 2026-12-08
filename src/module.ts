@@ -19,6 +19,7 @@ export default defineNuxtModule<ModuleOptions>({
   meta: {
     name: '@kurashina-design/nuxt-bff-guard',
     configKey: 'bffGuard',
+    compatibility: { nuxt: '^4.7.0' },
   },
   setup(options, nuxt) {
     if (getNitroVersion(nuxt) !== 2) throw new Error('[bffGuard] Nitro 2 is required')

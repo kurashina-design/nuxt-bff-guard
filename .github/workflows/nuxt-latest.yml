@@ -1,0 +1,43 @@
+name: Latest Nuxt 4
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/nuxt-latest.yml
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    name: Module (latest Nuxt 4)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Install the latest Nuxt 4
+        run: npm install --no-save nuxt@4 @nuxt/kit@4
+      - name: Show framework versions
+        run: npm ls nuxt nitropack h3
+      - name: Generate types
+        run: npm run prepare:types
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Test the source
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Test the build
+        run: npm test
+        env:
+          BFF_TEST_DIST: "1"

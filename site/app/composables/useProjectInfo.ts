@@ -6,8 +6,8 @@ const repository = 'https://github.com/kurashina-design/nuxt-bff-guard'
 
 export const projectInfo = {
   version,
-  // "4.7.x" → "4.7"
-  nuxt: peerDependencies.nuxt.replace(/\.x$/, ''),
+  // "^4.7.0" → "4.7"
+  nuxt: peerDependencies.nuxt.match(/\d+\.\d+/)?.[0] ?? peerDependencies.nuxt,
   packageName: '@kurashina-design/nuxt-bff-guard',
   repository,
   links: {
