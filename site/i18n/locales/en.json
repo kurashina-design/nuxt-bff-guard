@@ -23,7 +23,7 @@
     },
     "start": "Get started",
     "github": "View on GitHub",
-    "status": "v{version} · Nuxt {nuxt} · MIT License"
+    "status": "v{version} · Nuxt {nuxt}+ · MIT License"
   },
   "problem": {
     "headline": "The problem",
@@ -323,6 +323,7 @@
     "description": "Nuxt BFF Guard is MIT-licensed and developed in the open. While the version is 0.x, a minor release may contain breaking changes; each one is listed in the changelog.",
     "version": "Version",
     "nuxt": "Supported Nuxt",
+    "nuxtValue": "{nuxt}+ (below 5)",
     "license": "License",
     "runtime": "Runtime",
     "runtimeValue": "Nitro 2, Node.js 22.19+ or 24.11+",

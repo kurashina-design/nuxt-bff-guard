@@ -4,7 +4,7 @@ const { t } = useI18n()
 
 const facts = computed(() => [
   { label: t('project.version'), value: projectInfo.version },
-  { label: t('project.nuxt'), value: `${projectInfo.nuxt}.x` },
+  { label: t('project.nuxt'), value: t('project.nuxtValue', { nuxt: projectInfo.nuxt }) },
   { label: t('project.runtime'), value: t('project.runtimeValue') },
   { label: t('project.license'), value: 'MIT' },
 ])

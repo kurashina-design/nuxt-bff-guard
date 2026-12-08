@@ -50,7 +50,7 @@
     "typescript": "^5.9.0"
   },
   "peerDependencies": {
-    "nuxt": "4.7.x",
+    "nuxt": "^4.7.0",
     "h3": "^1.15.11"
   },
   "devDependencies": {

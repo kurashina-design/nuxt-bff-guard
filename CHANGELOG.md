@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- The module now declares its Nuxt range through `meta.compatibility`, and CI tests the latest Nuxt 4 every week.
+
+### Changed
+
+- The supported Nuxt range is now `^4.7.0` (Nuxt 4.7 and later, below 5). Version 0.1.1 cannot be installed in apps using Nuxt 4.8 or later because its peer dependency was limited to `4.7.x`.
+
 ## [0.1.1]
 
 ### Fixed

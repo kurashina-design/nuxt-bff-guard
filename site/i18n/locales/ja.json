@@ -23,7 +23,7 @@
     },
     "start": "はじめる",
     "github": "GitHub で見る",
-    "status": "v{version} · Nuxt {nuxt} · MIT ライセンス"
+    "status": "v{version} · Nuxt {nuxt} 以降 · MIT ライセンス"
   },
   "problem": {
     "headline": "課題",
@@ -323,6 +323,7 @@
     "description": "Nuxt BFF Guard は MIT ライセンスで公開し、GitHub で開発しています。バージョンが 0.x の間は、マイナーバージョンでも互換性のない変更が入ることがあります。その場合は変更履歴に記載します。",
     "version": "バージョン",
     "nuxt": "対応する Nuxt",
+    "nuxtValue": "{nuxt} 以降（5 未満）",
     "license": "ライセンス",
     "runtime": "実行環境",
     "runtimeValue": "Nitro 2、Node.js 22.19 以降または 24.11 以降",
