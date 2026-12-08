@@ -2,7 +2,7 @@
 title: A frontend on another origin
 description: CORS with nuxt-security for a separate app that calls the BFF with Bearer tokens.
 category: security
-order: 5
+order: 3
 uses: [nuxt-security, corsHandler, viaBearer]
 ---
 

@@ -2,7 +2,7 @@
 title: Testing the protection
 description: An end-to-end test that every protected route refuses anonymous calls.
 category: patterns
-order: 10
+order: 8
 uses: ['@nuxt/test-utils', vitest]
 ---
 

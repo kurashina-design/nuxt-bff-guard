@@ -3,6 +3,21 @@ import { fileURLToPath } from 'node:url'
 const baseURL = process.env.NUXT_APP_BASE_URL || '/'
 const langs: ('ts' | 'js' | 'vue' | 'json' | 'bash' | 'yaml' | 'http')[] = ['ts', 'js', 'vue', 'json', 'bash', 'yaml', 'http']
 
+// Examples merged into other pages (2026-12). Keep their old URLs working, in both languages.
+const movedExamples: Record<string, string> = {
+  'turnstile': '/examples/contact-form',
+  'paid-api-proxy': '/examples/client-data',
+  'member-site-contact': '/docs/sites-without-users',
+  'nuxt-security-rate-limit': '/examples/nuxt-security',
+  'nuxt-security-headers': '/examples/nuxt-security',
+  'roles': '/examples/record-authorization',
+  'more-route-folders': '/docs/route-coverage',
+}
+const redirects = Object.fromEntries(Object.entries(movedExamples).flatMap(([slug, to]) => [
+  [`/examples/${slug}`, { redirect: { to, statusCode: 301 as const } }],
+  [`/ja/examples/${slug}`, { redirect: { to: `/ja${to}`, statusCode: 301 as const } }],
+]))
+
 export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   modules: ['@nuxt/ui', '@nuxt/content', '@nuxtjs/i18n'],
@@ -56,10 +71,13 @@ export default defineNuxtConfig({
     ],
   },
 
+  routeRules: redirects,
+
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/ja'],
+      // Redirect pages are not linked from anywhere, so list them for prerendering.
+      routes: ['/', '/ja', ...Object.keys(redirects)],
       failOnError: true,
     },
   },

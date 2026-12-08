@@ -1,12 +1,12 @@
 ---
 title: Clerk
-description: Clerk のミドルウェアが event に置いた認証情報を読みます。
+description: Clerk のミドルウェアが event に設定した認証情報を読み取ります。
 category: auth
 order: 4
 uses: ['@clerk/nuxt', 'event.context.auth']
 ---
 
-[@clerk/nuxt](https://clerk.com/docs/references/nuxt/overview) は、ルートのハンドラーより先に、すべてのリクエストを認証するサーバーのミドルウェアを追加します。結果は `event.context.auth` の関数で読めます。
+[@clerk/nuxt](https://clerk.com/docs/references/nuxt/overview) は、ルートのハンドラーより先にすべてのリクエストを認証する、サーバーミドルウェアを追加します。その結果は `event.context.auth` の関数で読み取れます。
 
 ```ts [server/auth/verify-user.ts]
 import { createError, getHeader } from 'h3'
@@ -25,14 +25,14 @@ export default (async (event) => {
 
 ## 組織とロール
 
-Clerk の組織は、アプリ全体の 403 の決まりに向いています。
+Clerk の組織は、アプリ全体の利用可否（403）の判定に向いています。
 
 ```ts
 const auth = event.context.auth()
 if (!auth.isAuthenticated) throw createError({ statusCode: 401 })
-if (!auth.orgId) throw createError({ statusCode: 403 }) // サインイン済みだが、どの組織にも属していない
+if (!auth.orgId) throw createError({ statusCode: 403 }) // ログイン済みだが、どの組織にも属していない
 ```
 
 ::note
-Clerk のミドルウェアはガードより先に動きます。Clerk に届かないときはミドルウェアが自分で応答するので、その部分にはガードの 503 の扱いは当てはまりません。
+Clerk のミドルウェアはガードより先に動きます。Clerk に接続できないときはミドルウェア自身が応答するため、その部分にはガードの 503 の扱いは適用されません。
 ::

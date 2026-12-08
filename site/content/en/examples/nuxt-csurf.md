@@ -2,7 +2,7 @@
 title: CSRF tokens with nuxt-csurf
 description: Add a synchronizer token on top of the origin check, without breaking Bearer clients.
 category: security
-order: 3
+order: 2
 uses: [nuxt-csurf, useCsrfFetch, routeRules]
 ---
 

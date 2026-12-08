@@ -6,7 +6,7 @@ order: 6
 uses: [jose, jwtVerify, createRemoteJWKSet]
 ---
 
-多くの認証基盤は、JWKS の URL で公開した鍵で署名した JWT を発行します。[jose](https://github.com/panva/jose) を使えば、認証基盤の SDK なしで検証できます。Auth0、Keycloak、Amazon Cognito、Microsoft Entra ID、Zitadel などで使えます。
+多くの認証基盤は、JWKS の URL で公開した鍵で署名した JWT を発行します。[jose](https://github.com/panva/jose) を使えば、認証基盤の SDK を使わずに検証できます。Auth0、Keycloak、Amazon Cognito、Microsoft Entra ID、Zitadel などで使えます。
 
 ```ts [server/auth/verify-user.ts]
 import { createError, getCookie, getHeader } from 'h3'
@@ -39,9 +39,9 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
-JWKS のパスは、認証基盤の discovery ドキュメント（`/.well-known/openid-configuration`）で確かめてください。たとえば Keycloak は `protocol/openid-connect/certs` です。
+JWKS のパスは、認証基盤の discovery ドキュメント（`/.well-known/openid-configuration`）で確認してください。たとえば Keycloak では `protocol/openid-connect/certs` です。
 
-## スコープをアプリ全体の決まりにする
+## スコープでアプリ全体の利用可否を決める
 
 ```ts
 const scopes = String(payload.scope ?? '').split(' ')

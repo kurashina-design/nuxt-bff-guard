@@ -2,7 +2,7 @@
 title: Handling 401, 403 and 503 in the app
 description: Sign out on 401, explain 403, retry on 503.
 category: patterns
-order: 9
+order: 7
 uses: [$fetch.create, onResponseError]
 ---
 

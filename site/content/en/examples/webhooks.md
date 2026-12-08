@@ -2,7 +2,7 @@
 title: Webhooks
 description: Server-to-server callbacks belong outside server/api, with their own signature check.
 category: patterns
-order: 5
+order: 4
 uses: [server/routes, readRawBody, xssValidator]
 ---
 

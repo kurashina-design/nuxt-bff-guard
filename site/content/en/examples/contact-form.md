@@ -1,12 +1,14 @@
 ---
 title: Contact form on a corporate site
-description: A mail-sending route that only your own pages can call, with a bot check and a rate limit.
+description: A mail-sending route that only your own pages can call, with a bot check and a rate limit. The same bot check also protects public sign-up routes.
 category: visitor
 order: 1
-uses: ["access: 'visitor'", '@nuxtjs/turnstile', nuxt-security]
+uses: ["access: 'visitor'", '@nuxtjs/turnstile', verifyTurnstileToken, nuxt-security]
 ---
 
 A corporate site has no accounts, but its contact form route sends mail with your mail service's API key. Without protection, anyone can call it from any website or script and send mail in your name.
+
+This example combines the guard with [@nuxtjs/turnstile](https://github.com/nuxt-modules/turnstile), which adds Cloudflare Turnstile and auto-imports its server helper `verifyTurnstileToken`, and with nuxt-security for the rate limit.
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
@@ -86,3 +88,24 @@ async function submit() {
 | A script that copies the headers | Turnstile (400) |
 | Many messages from one address | nuxt-security (429) |
 | Huge payloads | nuxt-security (413) and the schema |
+
+## Public sign-up routes in an app with accounts
+
+In an app with sign-in, sign-up and sign-in routes are `public`: they run before there is a user, so they skip `verifyUser`, and bots arrive there. Give them the same Turnstile check:
+
+```ts [server/api/signup.post.ts]
+import { defineBffHandler } from '#bff-guard'
+
+export default defineBffHandler(async (event) => {
+  const { email, turnstileToken } = await readBody<{ email: string, turnstileToken: string }>(event)
+
+  // A network failure throws here → 5xx. A failed challenge returns success: false.
+  const result = await verifyTurnstileToken(turnstileToken, event)
+  if (!result.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
+
+  await startSignup(email)
+  return { ok: true }
+}, { access: 'public' })
+```
+
+The guard still applies the same-origin check to this POST, so the form cannot be submitted from another site, and Turnstile filters automated submissions from your own.

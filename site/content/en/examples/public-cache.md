@@ -2,7 +2,7 @@
 title: Caching public data
 description: Cache what is the same for everyone on a separate public route.
 category: patterns
-order: 8
+order: 6
 uses: [defineCachedFunction, "access: 'public'"]
 ---
 

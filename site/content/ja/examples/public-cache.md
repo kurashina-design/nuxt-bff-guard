@@ -1,12 +1,12 @@
 ---
 title: 公開データのキャッシュ
-description: 誰にでも同じものは、別の公開ルートでキャッシュします。
+description: 誰に対しても同じデータは、別の公開ルートでキャッシュします。
 category: patterns
-order: 8
+order: 6
 uses: [defineCachedFunction, "access: 'public'"]
 ---
 
-保護するルートはキャッシュできません（[適用範囲とキャッシュ](/ja/docs/scope)を参照）。商品の一覧のように、どの訪問者にも同じデータならキャッシュできます。保護するルートの応答ではなく、サーバーの関数でデータをキャッシュします。
+保護するルートはキャッシュできません（[適用範囲とキャッシュ](/ja/docs/scope)を参照）。商品の一覧のように、どの訪問者に対しても同じデータならキャッシュできます。保護するルートの応答ではなく、サーバーの関数でデータをキャッシュします。
 
 ```ts [server/utils/catalog.ts]
 export const getCatalog = defineCachedFunction(async () => {
@@ -24,14 +24,14 @@ export default defineBffHandler(() => getCatalog(), { access: 'public' })
 ```ts [server/api/recommendations.get.ts]
 import { defineBffHandler } from '#bff-guard'
 
-// 保護する：キャッシュした同じ一覧を、リクエストのたびに利用者ごとに絞る
+// 保護する：キャッシュした同じ一覧を、リクエストのたびにユーザーごとに絞る
 export default defineBffHandler(async (event) => {
   const catalog = await getCatalog()
   return recommendFor(event.context.user!, catalog)
 })
 ```
 
-公開ルートでも、ガードは `Cache-Control: private, no-store` を送ります。ブラウザーや CDN にキャッシュさせたいなら、ハンドラーで自分のヘッダーを設定します。公開データなら問題ありません。
+public モードのルートでも、ガードは `Cache-Control: private, no-store` を付けます。ブラウザーや CDN にキャッシュさせたい場合は、ハンドラーで独自のヘッダーを設定します。公開データであれば問題ありません。
 
 ```ts
 export default defineBffHandler((event) => {
@@ -40,4 +40,4 @@ export default defineBffHandler((event) => {
 }, { access: 'public' })
 ```
 
-保護するルートでは、決してこうしないでください。
+保護するルートでは、決してこのようにしないでください。

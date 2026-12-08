@@ -1,12 +1,14 @@
 ---
 title: コーポレートサイトのお問い合わせ
-description: 自分のページからしか呼べない、メール送信のルート。ボット対策とレート制限も加えます。
+description: 自分のページからしか呼び出せない、メール送信用のルート。ボット対策とレート制限を加えます。同じボット対策は、ログインのあるアプリの公開ルートにも使えます。
 category: visitor
 order: 1
-uses: ["access: 'visitor'", '@nuxtjs/turnstile', nuxt-security]
+uses: ["access: 'visitor'", '@nuxtjs/turnstile', verifyTurnstileToken, nuxt-security]
 ---
 
-コーポレートサイトにアカウントはありませんが、お問い合わせのルートはメール送信サービスの API キーでメールを送ります。守らなければ、どのサイトからでもスクリプトからでも呼べて、あなたの名前でメールを送れてしまいます。
+コーポレートサイトにアカウントはありませんが、お問い合わせのルートは、メール送信サービスの API キーを使ってメールを送ります。保護しなければ、他のサイトからもスクリプトからも呼び出せてしまい、あなたの名前でメールを送られてしまいます。
+
+この例では、ガードに加えて、Cloudflare Turnstile を組み込む [@nuxtjs/turnstile](https://github.com/nuxt-modules/turnstile)（サーバー用の `verifyTurnstileToken` が自動インポートされます）と、レート制限のための nuxt-security を使います。
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
@@ -77,12 +79,33 @@ async function submit() {
 </template>
 ```
 
-## 何がどれを止めるか
+## それぞれの対策が防ぐもの
 
-| 試み | 止めるもの |
+| 試み | 防ぐもの |
 | --- | --- |
 | 他のサイトのフォームやスクリプト | ガード（403） |
-| ブラウザーのヘッダーを付けない `curl` | ガード（403） |
+| ブラウザーのヘッダーを送らない `curl` | ガード（403） |
 | ヘッダーを真似るスクリプト | Turnstile（400） |
-| ひとつのアドレスからの大量の送信 | nuxt-security（429） |
-| 巨大な本文 | nuxt-security（413）とスキーマ |
+| 1つのアドレスからの大量の送信 | nuxt-security（429） |
+| 巨大なリクエスト本文 | nuxt-security（413）とスキーマ |
+
+## ログインのあるアプリの公開ルート
+
+ログインのあるアプリでも、会員登録やログインのルートは public です。ユーザーが確定する前に動くので `verifyUser` を通らず、ボットが集まりやすい場所です。同じ Turnstile の確認を加えます。
+
+```ts [server/api/signup.post.ts]
+import { defineBffHandler } from '#bff-guard'
+
+export default defineBffHandler(async (event) => {
+  const { email, turnstileToken } = await readBody<{ email: string, turnstileToken: string }>(event)
+
+  // 通信の失敗はここで例外になる → 5xx。確認の失敗は success: false を返す
+  const result = await verifyTurnstileToken(turnstileToken, event)
+  if (!result.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
+
+  await startSignup(email)
+  return { ok: true }
+}, { access: 'public' })
+```
+
+この POST にも、ガードは同一オリジンチェックを行います。他のサイトからフォームを送ることはできず、自分のサイトからの自動送信は Turnstile が防ぎます。

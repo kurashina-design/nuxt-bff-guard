@@ -1,12 +1,12 @@
 ---
 title: Auth.js（@sidebase/nuxt-auth）
-description: Auth.js のセッションを確かめ、同じ JWT を Bearer トークンとしても受け付けます。
+description: Auth.js のセッションを確認し、同じ JWT を Bearer トークンとしても受け付けます。
 category: auth
 order: 2
 uses: ['@sidebase/nuxt-auth', getServerSession, getToken]
 ---
 
-[@sidebase/nuxt-auth](https://auth.sidebase.io) は Auth.js（NextAuth）を包んだモジュールです。サーバーでは `#auth` の `getServerSession(event)` がセッションか `null` を返します。
+[@sidebase/nuxt-auth](https://auth.sidebase.io) は、Auth.js（NextAuth）を Nuxt で使うためのモジュールです。サーバー側では、`#auth` の `getServerSession(event)` がセッションか `null` を返します。
 
 ```ts [server/auth/verify-user.ts]
 import { createError } from 'h3'
@@ -14,7 +14,7 @@ import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
 import { getServerSession } from '#auth'
 
 export default (async (event) => {
-  // サインインしていなければ null。設定の誤りは 500 を投げる → ガードは 503
+  // ログインしていなければ null。設定の誤りは 500 を投げる → ガードは 503
   const session = await getServerSession(event)
   if (!session?.user) throw createError({ statusCode: 401 })
   event.context.user = session.user
@@ -24,7 +24,7 @@ export default (async (event) => {
 
 ## Bearer トークンも受け付ける
 
-JWT のセッション方式なら、`getToken({ event })` がセッションのトークンを復号します。先にセッションの Cookie を読み、Cookie が無いときだけ `Authorization: Bearer` を使います。その場合だけ `viaBearer: true` を返します。
+JWT 方式のセッションなら、`getToken({ event })` がセッションのトークンを復号します。まずセッションの Cookie を見て、Cookie がないときだけ `Authorization: Bearer` を使います。`viaBearer: true` を返すのは、その場合だけです。
 
 ```ts [server/auth/verify-user.ts]
 import { createError, getHeader } from 'h3'
@@ -45,8 +45,8 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
-ガードはヘッダーの形も自分で確かめるので、`viaBearer` が効くのは、リクエストに本当に Bearer トークンが付いているときだけです。
+ガードはヘッダーの形式も自分で確認するので、`viaBearer` が効くのは、リクエストに実際に Bearer トークンが付いているときだけです。
 
 ::note
-Auth.js のエンドポイント（既定は `/api/auth/*`）は、`server/api/auth/[...].ts` に書くモジュールの `NuxtAuthHandler` が作ります。このファイルひとつを公開にします：`export default defineBffHandler(NuxtAuthHandler({ ... }), { access: 'public' })`。Auth.js は自分の POST エンドポイントに独自の CSRF トークンを使います。コールバックを自分のサイトから POST してくる認証基盤（Sign in with Apple のような `response_mode=form_post`）は、同一オリジンの確認で拒否されます。それらにはリダイレクト方式のコールバックを使ってください。
+Auth.js のエンドポイント（既定は `/api/auth/*`）は、`server/api/auth/[...].ts` に置くモジュールの `NuxtAuthHandler` が提供します。このファイル1つを public にします：`export default defineBffHandler(NuxtAuthHandler({ ... }), { access: 'public' })`。Auth.js は自分の POST エンドポイントで独自の CSRF トークンを使います。コールバックを自分のサイトへ POST する認証基盤（Sign in with Apple の `response_mode=form_post` など）は、同一オリジンチェックで拒否されます。その場合は、リダイレクト方式のコールバックを使ってください。
 ::

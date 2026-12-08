@@ -1,19 +1,19 @@
 ---
 title: 上流の API を呼ぶ
-description: 利用者のトークンはガードの後で付けます。ミドルウェアや routeRules.proxy では付けません。
+description: ユーザーのトークンは、ガードの後でハンドラーが付けます。ミドルウェアや routeRules.proxy では付けません。
 category: patterns
-order: 3
+order: 2
 uses: [$fetch, routeRules.proxy, server/utils]
 ---
 
-BFF の要点は、ブラウザーに上流の API の資格情報を持たせないことです。ガードが利用者を確かめた後で、ハンドラーがそれを付けます。
+BFF の要点は、上流 API の認証情報をブラウザーに持たせないことです。ガードがユーザーを確認した後で、ハンドラーが認証情報を付けて上流 API を呼びます。
 
 ```ts [server/utils/upstream.ts]
 import type { H3Event } from 'h3'
 
 const base = process.env.UPSTREAM_API_URL!
 
-/** 確かめた利用者として上流の API を呼ぶ。defineBffHandler の中でだけ使う */
+/** 確認したユーザーとして上流の API を呼ぶ。defineBffHandler の中でだけ使う */
 export function upstreamFetch<T>(event: H3Event, path: string, options: Parameters<typeof $fetch>[1] = {}) {
   const user = event.context.user
   if (!user) throw createError({ statusCode: 500, statusMessage: 'upstreamFetch outside the guard' })
@@ -37,7 +37,7 @@ export default defineBffHandler(async (event) => {
 })
 ```
 
-## やってはいけないこと
+## してはいけないこと
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({

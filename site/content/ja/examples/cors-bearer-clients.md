@@ -1,12 +1,12 @@
 ---
 title: 別のオリジンのフロントエンド
-description: Bearer トークンで BFF を呼ぶ別のアプリのために、nuxt-security で CORS を設定します。
+description: Bearer トークンで BFF を呼び出す別のアプリのために、nuxt-security で CORS を設定します。
 category: security
-order: 5
+order: 3
 uses: [nuxt-security, corsHandler, viaBearer]
 ---
 
-BFF はふつう、自分のページから呼ばれます。別のオリジン（たとえば `https://admin.example.com`）にある2つめのフロントエンドから呼ぶ必要があるなら、Bearer トークンと CORS を使います。別のオリジンからの Cookie を使った更新は、同一オリジンの確認で拒否されます。これは意図した動きです。
+BFF は通常、自分のページから呼び出されます。別のオリジン（たとえば `https://admin.example.com`）にある2つ目のフロントエンドから呼び出す必要がある場合は、Bearer トークンと CORS を使います。別のオリジンからの Cookie を使った更新は、同一オリジンチェックで拒否されます。これは意図した動作です。
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
@@ -48,4 +48,4 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
-CORS の事前確認（`OPTIONS`）には、ルーターより前に nuxt-security のミドルウェアが応答するので、`verifyUser` には届きません。続く本来のリクエストは Bearer トークンを持っています。`verifyUser` が `viaBearer: true` を返せば、ガードはオリジンの確認を省きます。他のサイトが自分だけであなたのトークンを付けることはできないからです。
+CORS のプリフライトリクエスト（`OPTIONS`）には、ルーターより先に nuxt-security のミドルウェアが応答するので、`verifyUser` には届きません。続く本来のリクエストは Bearer トークンを持っています。`verifyUser` が `viaBearer: true` を返せば、ガードは同一オリジンチェックを省略します。他のサイトが、あなたのトークンを勝手に付けることはできないためです。

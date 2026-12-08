@@ -2,7 +2,7 @@
 title: Mobile apps and CLI tools
 description: One BFF for the browser and for clients that send Bearer tokens.
 category: patterns
-order: 6
+order: 5
 uses: [viaBearer, Authorization]
 ---
 

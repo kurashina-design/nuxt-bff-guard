@@ -1,12 +1,12 @@
 ---
 title: 保護をテストする
-description: 保護するすべてのルートが匿名の呼び出しを拒むことを、エンドツーエンドで確かめます。
+description: 保護するすべてのルートが匿名の呼び出しを拒否することを、エンドツーエンドテストで確認します。
 category: patterns
-order: 10
+order: 8
 uses: ['@nuxt/test-utils', vitest]
 ---
 
-`defineBffHandler` を忘れたルートは、ビルドがすでに止めます。残りは短いエンドツーエンドのテストで確かめます。`verifyUser` が本当に匿名の呼び出しを拒むこと、公開ルートが公開のままであることです。
+`defineBffHandler` を使い忘れたルートは、ビルドの時点で検出されます。それ以外は、短いエンドツーエンドテストで確認します。`verifyUser` が匿名の呼び出しを確実に拒否すること、公開ルートが公開のままであることです。
 
 ```ts [test/bff.test.ts]
 import { fileURLToPath } from 'node:url'
@@ -44,7 +44,7 @@ test('a signed-in user gets data', async () => {
 })
 ```
 
-サインインした場合のために、決まった Cookie を受け付けるテスト専用の `verifyUser` を用意し、テストのビルドでだけそれを指定します。
+ログインした状態のテストには、決まった Cookie を受け付けるテスト専用の `verifyUser` を用意し、テスト用のビルドでだけそれを指定します。
 
 ```ts [nuxt.config.ts]
 bffGuard: {
@@ -52,4 +52,4 @@ bffGuard: {
 }
 ```
 
-本番用にビルドするときに `VITEST` が設定されないようにするか、テスト用に別の Nuxt の設定を使ってください。
+本番用のビルドで `VITEST` が設定されないようにするか、テスト用に別の Nuxt の設定を使ってください。

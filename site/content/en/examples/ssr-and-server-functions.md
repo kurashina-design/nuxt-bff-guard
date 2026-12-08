@@ -2,7 +2,7 @@
 title: SSR and server functions
 description: Call your own API during server rendering, or skip HTTP entirely.
 category: patterns
-order: 4
+order: 3
 uses: [useFetch, useRequestFetch, server/utils]
 ---
 

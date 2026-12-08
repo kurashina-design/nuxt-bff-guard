@@ -1,12 +1,12 @@
 ---
 title: nuxt-auth-utils
-description: nuxt-auth-utils の暗号化した Cookie セッションで利用者を確かめます。
+description: nuxt-auth-utils の暗号化された Cookie セッションでユーザーを確認します。
 category: auth
 order: 1
 uses: [nuxt-auth-utils, requireUserSession]
 ---
 
-[nuxt-auth-utils](https://github.com/atinux/nuxt-auth-utils) は、セッションを暗号化した Cookie に保存します。サーバー用の関数は自動インポートされ、`requireUserSession` はサインインしていなければ 401 を投げます。ガードはそれを 401 として返します。
+[nuxt-auth-utils](https://github.com/atinux/nuxt-auth-utils) は、セッションを暗号化した Cookie に保存します。サーバー用の関数は自動インポートされ、`requireUserSession` はログインしていなければ 401 を投げます。ガードはそれを 401 としてクライアントに返します。
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
@@ -21,7 +21,7 @@ export default defineNuxtConfig({
 import type { VerifyUser } from '@kurashina-design/nuxt-bff-guard'
 
 export default (async (event) => {
-  // セッションが無ければ statusCode 401 を投げる → ガードは 401
+  // セッションがなければ statusCode 401 を投げる → ガードは 401
   const { user } = await requireUserSession(event)
   event.context.user = user
   // セッションは Cookie で、Bearer トークンではない
@@ -29,7 +29,7 @@ export default (async (event) => {
 }) satisfies VerifyUser
 ```
 
-セッションを作るルートと消すルートは、セッションが無くても動く必要があるので公開します。
+セッションを作るルートと削除するルートは、セッションがなくても動く必要があるので public にします。
 
 ```ts [server/api/auth/login.post.ts]
 import { defineBffHandler } from '#bff-guard'
@@ -52,8 +52,8 @@ export default defineBffHandler(async (event) => {
 }, { access: 'public' })
 ```
 
-どちらも POST なので、ガードは自分のオリジンからであることを求めます。他のサイトに置いた偽のフォームから、利用者をサインインさせたりサインアウトさせたりはできません。
+どちらも POST なので、ガードは自分のオリジンからのリクエストであることを求めます。他のサイトに置いた偽のフォームから、ユーザーを勝手にログインさせたりログアウトさせたりすることはできません。
 
 ::note
-nuxt-auth-utils の OAuth 用ハンドラー（`defineOAuthGitHubEventHandler` など）は、ふつう既定の `routePatterns` の外にある `server/routes/auth/` に置きます。ブラウザーをリダイレクトし、認証基盤からの応答を自分で検証するので、ガードは要りません。
+nuxt-auth-utils の OAuth 用ハンドラー（`defineOAuthGitHubEventHandler` など）は、通常、既定の `routePatterns` の外にある `server/routes/auth/` に置きます。これらはブラウザーをリダイレクトし、認証基盤からの応答を自分で検証するので、ガードは不要です。
 ::

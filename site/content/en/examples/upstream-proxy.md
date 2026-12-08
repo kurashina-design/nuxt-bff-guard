@@ -2,7 +2,7 @@
 title: Calling an upstream API
 description: Attach the user's token after the guard, never in middleware or routeRules.proxy.
 category: patterns
-order: 3
+order: 2
 uses: [$fetch, routeRules.proxy, server/utils]
 ---
 
