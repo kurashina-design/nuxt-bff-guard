@@ -28,7 +28,9 @@ jobs:
       - name: Install the latest Nuxt 4
         run: npm install --no-save nuxt@4 @nuxt/kit@4
       - name: Show framework versions
-        run: npm ls nuxt nitropack h3
+        # nuxt intentionally differs from the fixed devDependency after --no-save,
+        # so npm ls reports ELSPROBLEMS even though the requested version is installed.
+        run: npm ls nuxt nitropack h3 || true
       - name: Generate types
         run: npm run prepare:types
       - name: Type check
