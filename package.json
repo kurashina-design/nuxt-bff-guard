@@ -1,7 +1,7 @@
 {
   "name": "@kurashina-design/nuxt-bff-guard",
   "version": "0.1.1",
-  "description": "Close Nuxt server API routes to outside callers: require your existing user check, or allow only fetches from your own pages, and fail the build when a route forgets the guard",
+  "description": "Nuxt module that closes server API routes to outside callers: your existing user check, or only fetches from your own pages, with a build-time check for unguarded routes / Nuxt のサーバー API を外部からの呼び出しから閉じるモジュール",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kurashina-design/nuxt-bff-guard.git"
