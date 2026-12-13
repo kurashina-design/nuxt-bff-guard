@@ -6,6 +6,8 @@ on:
     paths:
       - site/**
       - src/runtime/policy.ts
+      # The site shows the version and the Nuxt range from package.json.
+      - package.json
       - tsconfig.json
       - .github/workflows/pages.yml
   workflow_dispatch:
