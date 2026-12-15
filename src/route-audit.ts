@@ -66,7 +66,7 @@ export async function findInternalApiFetches(
     const found: InternalFetchLocation[] = []
     const visit = (node: ts.Node) => {
       if (ts.isCallExpression(node) && isFetchCallee(node.expression)
-        && node.arguments[0] && startsWithApiPath(node.arguments[0])) {
+        && startsWithApiPath(unwrap(node.arguments[0]))) {
         found.push({
           file: relative(rootDir, file),
           line: source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
@@ -104,15 +104,47 @@ function inspectDefaultExport(source: ts.SourceFile) {
   if (!call || !ts.isExportAssignment(call) || !ts.isCallExpression(call.expression)) {
     return { guarded: false, explicitAccess: false }
   }
-  const options = call.expression.arguments[1]
-  const explicitAccess = !!options && ts.isObjectLiteralExpression(options)
-    && options.properties.some(property => ts.isPropertyAssignment(property)
-      && !property.name.getText(source).startsWith('...')
-      && ((ts.isIdentifier(property.name) && property.name.text === 'access')
-        || (ts.isStringLiteral(property.name) && property.name.text === 'access'))
-      && ts.isStringLiteral(property.initializer)
-      && ['user', 'visitor', 'public'].includes(property.initializer.text))
-  return { guarded: true, explicitAccess }
+  return { guarded: true, explicitAccess: hasLiteralAccess(unwrap(call.expression.arguments[1])) }
+}
+
+const accessValues = ['user', 'visitor', 'public']
+
+// The last member that can set access decides the value at runtime, so a
+// spread, a computed key or another access property after the literal
+// overrides it.
+function hasLiteralAccess(options: ts.Expression | undefined) {
+  if (!options || !ts.isObjectLiteralExpression(options)) return false
+  let explicit = false
+  for (const property of options.properties) {
+    const name = property.name ? propertyName(property.name) : undefined
+    if (ts.isSpreadAssignment(property) || (property.name && name === undefined)) {
+      explicit = false
+    } else if (name === 'access') {
+      const value = ts.isPropertyAssignment(property) ? unwrap(property.initializer) : undefined
+      explicit = !!value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value))
+        && accessValues.includes(value.text)
+    }
+  }
+  return explicit
+}
+
+function propertyName(name: ts.PropertyName) {
+  if (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)
+    || ts.isNoSubstitutionTemplateLiteral(name) || ts.isPrivateIdentifier(name)) return name.text
+  if (ts.isComputedPropertyName(name)) {
+    const expression = unwrap(name.expression)
+    if (expression && (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)
+      || ts.isNumericLiteral(expression))) return expression.text
+  }
+  return undefined
+}
+
+function unwrap(expression: ts.Expression | undefined) {
+  while (expression && (ts.isParenthesizedExpression(expression) || ts.isAsExpression(expression)
+    || ts.isSatisfiesExpression(expression) || ts.isTypeAssertionExpression(expression))) {
+    expression = expression.expression
+  }
+  return expression
 }
 
 function isFetchCallee(expression: ts.LeftHandSideExpression) {
@@ -121,9 +153,10 @@ function isFetchCallee(expression: ts.LeftHandSideExpression) {
       && (expression.name.text === '$fetch' || expression.name.text === 'fetch'))
 }
 
-function startsWithApiPath(expression: ts.Expression) {
+function startsWithApiPath(expression: ts.Expression | undefined) {
   let prefix: string | undefined
+  if (!expression) return false
   if (ts.isStringLiteral(expression) || ts.isNoSubstitutionTemplateLiteral(expression)) prefix = expression.text
   else if (ts.isTemplateExpression(expression)) prefix = expression.head.text
-  return prefix === '/api' || prefix?.startsWith('/api/') === true
+  return prefix !== undefined && /^\/api(?:[/?#]|$)/.test(prefix)
 }
