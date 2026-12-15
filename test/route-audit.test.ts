@@ -59,14 +59,24 @@ test('custom patterns accept explicit aliases and reject fake wrappers and re-ex
   }
 })
 
-test.each(['user', 'visitor', 'public'])('explicit access %s passes the route audit', async (access) => {
+test.each([
+  "{ access: 'user' }",
+  "{ access: 'visitor' }",
+  "{ access: 'public' }",
+  "{ 'access': 'public' }",
+  "{ ...options, access: 'public' }",
+  "{ access: 'public' } as const",
+  "({ access: 'public' as const })",
+  "{ access: 'public' } satisfies { access: 'public' }",
+])('explicit access passes the route audit: %s', async (literal) => {
   const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
   const server = join(root, 'server')
   try {
     await mkdir(join(server, 'api'), { recursive: true })
     await writeFile(join(server, 'api', 'route.ts'), [
       "import { defineBffHandler } from '#bff-guard'",
-      `export default defineBffHandler(() => 200, { access: '${access}' })`,
+      "const options = { access: 'user' as const }",
+      `export default defineBffHandler(() => 200, ${literal})`,
     ].join('\n'))
     await expect(auditRoutes([server], ['server/api/**'], [], root, true)).resolves.toBeUndefined()
   } finally {
@@ -79,6 +89,10 @@ test.each([
   { name: 'a variable', options: '{ access }' },
   { name: 'no options argument', options: '' },
   { name: 'a spread only', options: '{ ...options }' },
+  { name: 'a spread after the literal', options: "{ access: 'public', ...options }" },
+  { name: 'a later access property', options: "{ access: 'public', access }" },
+  { name: 'a computed key after the literal', options: "{ access: 'public', [key]: access }" },
+  { name: 'an unknown mode', options: "{ access: 'admin' }" },
 ])('explicit access rejects $name', async ({ options }) => {
   const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
   const server = join(root, 'server')
@@ -87,6 +101,7 @@ test.each([
     await writeFile(join(server, 'api', 'implicit.get.ts'), [
       "import { defineBffHandler } from '#bff-guard'",
       "const access = 'user'",
+      "const key = 'access'",
       'const options = { access }',
       `export default defineBffHandler(() => 200${options ? `, ${options}` : ''})`,
     ].join('\n'))
@@ -173,12 +188,17 @@ test('finds literal internal API fetches with file and line and ignores dynamic 
       "await event.fetch('/api')",
       "await $fetch('https://example.com/api/x')",
       'await $fetch(url)',
+      "await $fetch('/api?page=2')",
+      "await $fetch('/apiary')",
+      "await $fetch('/api/x' as string)",
     ].join('\n'))
     await writeFile(join(server, 'utils', 'ignored.ts'), "await $fetch('/api/ignored')")
     await expect(findInternalApiFetches([server], ['utils/ignored.ts'], root)).resolves.toEqual([
       { file: 'server/utils/calls.ts', line: 1 },
       { file: 'server/utils/calls.ts', line: 2 },
       { file: 'server/utils/calls.ts', line: 3 },
+      { file: 'server/utils/calls.ts', line: 6 },
+      { file: 'server/utils/calls.ts', line: 8 },
     ])
   } finally {
     await rm(root, { recursive: true, force: true })
