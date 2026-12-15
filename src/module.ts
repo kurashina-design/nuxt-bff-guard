@@ -1,7 +1,7 @@
-import { addServerPlugin, addServerTemplate, addTypeTemplate, createResolver, defineNuxtModule, getNitroVersion } from '@nuxt/kit'
+import { addServerPlugin, addServerTemplate, addTypeTemplate, createResolver, defineNuxtModule, getNitroVersion, useLogger } from '@nuxt/kit'
 import { isAbsolute, resolve } from 'node:path'
 import type { H3Event } from 'h3'
-import { auditRoutes, guardImport } from './route-audit'
+import { auditRoutes, findInternalApiFetches, guardImport } from './route-audit'
 
 export type VerifyUser = (event: H3Event) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
 
@@ -10,6 +10,8 @@ export interface ModuleOptions {
   access?: 'user' | 'visitor'
   /** Positive glob patterns relative to each Nitro server directory, prefixed with server/. */
   routePatterns?: string[]
+  /** Require every guarded route to declare a literal access mode. */
+  requireExplicitAccess?: boolean
   writeMethods?: string[]
   /** Server module with a default VerifyUser export, relative to rootDir. */
   verifyUser?: string
@@ -31,6 +33,9 @@ export default defineNuxtModule<ModuleOptions>({
     if (access !== 'user' && access !== 'visitor') {
       throw new Error("[bffGuard] access must be 'user' or 'visitor'")
     }
+    if (options.requireExplicitAccess !== undefined && typeof options.requireExplicitAccess !== 'boolean') {
+      throw new Error('[bffGuard] requireExplicitAccess must be a boolean')
+    }
     if (access === 'user' && !options.verifyUser && process.env.NODE_ENV === 'production') {
       throw new Error('[bffGuard] verifyUser is required in production')
     }
@@ -41,12 +46,29 @@ export default defineNuxtModule<ModuleOptions>({
       || pattern.includes('\\') || pattern.split('/').includes('..') || pattern.slice(7).startsWith('!'))) {
       throw new Error('[bffGuard] routePatterns must contain positive server/ glob patterns')
     }
-    nuxt.hook('nitro:build:before', nitro => {
+    nuxt.hook('nitro:build:before', async nitro => {
       const apiDir = nitro.options.apiDir || 'api'
       const patterns = routePatterns.map(pattern => pattern === 'server/api/**'
         ? 'server/' + apiDir + '/**'
         : pattern)
-      return auditRoutes(nitro.options.scanDirs, patterns, nitro.options.ignore, nuxt.options.rootDir)
+      const internalFetches = await findInternalApiFetches(
+        nitro.options.scanDirs,
+        nitro.options.ignore,
+        nuxt.options.rootDir,
+      )
+      if (internalFetches.length) {
+        useLogger('bffGuard').warn([
+          'Server-side HTTP calls to your own API pass through the guard. Replace them with direct calls to server functions:',
+          ...internalFetches.map(location => `  - ${location.file}:${location.line}`),
+        ].join('\n'))
+      }
+      await auditRoutes(
+        nitro.options.scanDirs,
+        patterns,
+        nitro.options.ignore,
+        nuxt.options.rootDir,
+        options.requireExplicitAccess ?? false,
+      )
     })
 
     const verifier = options.verifyUser

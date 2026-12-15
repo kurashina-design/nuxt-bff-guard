@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildNuxt, loadNuxt } from '@nuxt/kit'
 import { expect, test } from 'vitest'
-import { auditRoutes } from '../src/route-audit'
+import { auditRoutes, findInternalApiFetches } from '../src/route-audit'
 
 test.each([
   { directory: 'api', bffGuard: {} },
@@ -58,3 +58,150 @@ test('custom patterns accept explicit aliases and reject fake wrappers and re-ex
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test.each(['user', 'visitor', 'public'])('explicit access %s passes the route audit', async (access) => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api', 'route.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      `export default defineBffHandler(() => 200, { access: '${access}' })`,
+    ].join('\n'))
+    await expect(auditRoutes([server], ['server/api/**'], [], root, true)).resolves.toBeUndefined()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test.each([
+  { name: 'missing access', options: '{}' },
+  { name: 'a variable', options: '{ access }' },
+  { name: 'no options argument', options: '' },
+  { name: 'a spread only', options: '{ ...options }' },
+])('explicit access rejects $name', async ({ options }) => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api', 'implicit.get.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      "const access = 'user'",
+      'const options = { access }',
+      `export default defineBffHandler(() => 200${options ? `, ${options}` : ''})`,
+    ].join('\n'))
+    await expect(auditRoutes([server], ['server/api/**'], [], root, true))
+      .rejects.toThrow(/Set access[\s\S]*server\/api\/implicit\.get\.ts/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('explicit access is optional by default', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api', 'implicit.get.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      'export default defineBffHandler(() => 200)',
+    ].join('\n'))
+    await expect(auditRoutes([server], ['server/api/**'], [], root)).resolves.toBeUndefined()
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('reports missing guards and explicit access in separate lists', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api', 'unguarded.get.ts'), 'export default defineEventHandler(() => 200)')
+    await expect(auditRoutes([server], ['server/api/**'], [], root, true)).rejects.toThrow(
+      /Import defineBffHandler[\s\S]*unguarded\.get\.ts[\s\S]*Set access[\s\S]*unguarded\.get\.ts/,
+    )
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('a Nuxt build enforces explicit access and lists the route', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-build-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api', 'implicit.get.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      'export default defineBffHandler(() => 200)',
+    ].join('\n'))
+    const nuxt = await loadNuxt({
+      cwd: fileURLToPath(new URL('./fixture', import.meta.url)),
+      dev: false,
+      overrides: {
+        buildDir: join(root, 'build'),
+        nitro: { scanDirs: [server] },
+        bffGuard: { requireExplicitAccess: true },
+      },
+    })
+    try {
+      await expect(buildNuxt(nuxt)).rejects.toThrow(/Set access[\s\S]*implicit\.get\.ts/)
+    } finally {
+      await nuxt.close()
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test('a Nuxt build rejects a non-boolean requireExplicitAccess', async () => {
+  await expect(loadNuxt({
+    cwd: fileURLToPath(new URL('./fixture', import.meta.url)),
+    dev: false,
+    overrides: { bffGuard: { requireExplicitAccess: 'yes' } as never },
+  })).rejects.toThrow(/requireExplicitAccess must be a boolean/)
+})
+
+test('finds literal internal API fetches with file and line and ignores dynamic or external URLs', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-fetch-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'utils'), { recursive: true })
+    await writeFile(join(server, 'utils', 'calls.ts'), [
+      "await $fetch('/api/x')",
+      'await event.$fetch(`/api/${id}`)',
+      "await event.fetch('/api')",
+      "await $fetch('https://example.com/api/x')",
+      'await $fetch(url)',
+    ].join('\n'))
+    await writeFile(join(server, 'utils', 'ignored.ts'), "await $fetch('/api/ignored')")
+    await expect(findInternalApiFetches([server], ['utils/ignored.ts'], root)).resolves.toEqual([
+      { file: 'server/utils/calls.ts', line: 1 },
+      { file: 'server/utils/calls.ts', line: 2 },
+      { file: 'server/utils/calls.ts', line: 3 },
+    ])
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
+
+test('an internal API fetch warning does not fail the Nuxt build', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-build-'))
+  const server = join(root, 'server')
+  try {
+    await mkdir(join(server, 'utils'), { recursive: true })
+    await writeFile(join(server, 'utils', 'internal.ts'), "export const call = () => $fetch('/api/x')")
+    const nuxt = await loadNuxt({
+      cwd: fileURLToPath(new URL('./fixture', import.meta.url)),
+      dev: false,
+      overrides: { buildDir: join(root, 'build'), nitro: { scanDirs: [server] } },
+    })
+    try {
+      await expect(buildNuxt(nuxt)).resolves.toBeUndefined()
+    } finally {
+      await nuxt.close()
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)

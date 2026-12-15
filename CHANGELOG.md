@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A `requireExplicitAccess` option that can require every checked route to declare a literal `user`, `visitor`, or `public` access mode.
+- A non-failing build warning for server-side `$fetch`, `event.$fetch`, and `event.fetch` calls to literal `/api` paths, with file and line locations.
+
 ## [0.1.2]
 
 ### Added

@@ -40,6 +40,7 @@ export default defineBffHandler(async (event) => {
 | --- | --- | --- |
 | `access` | `'user'` | Default protection of routes: `'user'` needs `verifyUser`; `'visitor'` is for sites without user accounts. |
 | `routePatterns` | `['server/api/**']` | Globs of route files that must declare the guard. Checked at build time. |
+| `requireExplicitAccess` | `false` | When `true`, every checked route must set a literal `access: 'user'`, `'visitor'`, or `'public'`. |
 | `verifyUser` | none | Server file whose default export is the verification function. Relative to the project root, or absolute. Required in production when `access` is `'user'`. |
 | `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | Methods that need the same-origin check. Do not change state in GET. |
 
@@ -87,6 +88,10 @@ bffGuard: {
 ```
 
 The `server/` prefix of each pattern stands for every Nitro scan directory, so layers and extra scan directories are checked too. The default `server/api/**` follows Nitro's `apiDir` option. The check runs when the build starts; if you add routes while the dev server is running, restart it or check with a production build.
+
+Set `requireExplicitAccess: true` when every route should state its protection mode for review. The second argument must be an object literal whose `access` property is the string literal `'user'`, `'visitor'`, or `'public'`. Missing options, shorthand or computed values, and spread-only objects fail the build and are listed separately from routes that omitted `defineBffHandler`. The default is `false`, so existing apps keep the current behavior.
+
+At the same build stage, the module scans every JavaScript and TypeScript file in Nitro's server scan directories and warns once about `$fetch('/api/...')`, `event.$fetch('/api/...')`, and `event.fetch('/api/...')` calls. Each match is listed as `file:line`; the warning does not fail the build. Server-side HTTP calls still pass through the guard, so call the underlying server function directly instead. This is intentionally narrow: it only recognizes string literals and template literals whose fixed prefix is `/api` or `/api/`. URLs assembled in variables and apps that expose their API under another path are not detected. Nitro's `ignore` patterns are respected.
 
 ## Implement verifyUser
 
@@ -179,7 +184,7 @@ The guard stops people who are not signed in from calling your BFF, and stops ot
 
 1. Move the identity check into `verifyUser`, including the Cookie name, the token verification rules and the app-wide 403 rule.
 2. Move each protected route's handler into `defineBffHandler`. If middleware attached credentials or forwarded requests upstream, move that into a function the handler calls after the guard.
-3. Walk through the auth flow and add `{ access: 'public' }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions.
+3. Walk through the auth flow and add `{ access: 'public' }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions. The build warning finds literal `/api` calls made with `$fetch`, `event.$fetch`, or `event.fetch`; still review variable-built URLs and other API prefixes yourself.
 4. Remove `apiPrefix`, `publicPaths` and `internalRequests` from older versions; if they remain, startup fails with an error. Also remove any internal request marker and any replaced global `$fetch`.
 5. Call the BFF without credentials and confirm that the protected routes answer 401. Then check the public routes and the manual items below.
 
