@@ -36,7 +36,11 @@ export default (async (event) => {
     const decoded = bearer
       ? await auth.verifyIdToken(bearer, true)
       : await auth.verifySessionCookie(session!, true)
-    event.context.user = { uid: decoded.uid }
+    const roles: unknown = decoded.roles
+    event.context.user = {
+      uid: decoded.uid,
+      roles: Array.isArray(roles) && roles.every(role => typeof role === 'string') ? roles : [],
+    }
   }
   catch (error) {
     const code = (error as { code?: string }).code ?? ''
@@ -55,6 +59,18 @@ export default (async (event) => {
 ::note
 Firebase が Google の公開鍵を取得できなかったとき、SDK は不正な形式のトークンと同じ `auth/argument-error` を返します。このまれなケースは 401 になります。鍵はキャッシュされるので、起きるのは鍵の更新時だけです。
 ::
+
+```ts [server/types/auth.d.ts]
+import 'h3'
+
+declare module 'h3' {
+  interface H3EventContext {
+    user?: { uid: string; roles: string[] }
+  }
+}
+```
+
+public・visitor モードでは `verifyUser` が呼ばれず、`event.context.user` は設定されません。`requireUser` の補助関数は [ハンドラーにユーザー情報を渡す](/ja/docs/verify-user#ハンドラーにユーザー情報を渡す) を参照してください。
 
 ## セッション Cookie を作る
 

@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- A build-time report of public and visitor routes, the count of routes inheriting visitor access, and routes whose access needs manual review.
+
 ## [0.2.0]
 
 ### Added

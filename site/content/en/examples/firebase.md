@@ -36,7 +36,11 @@ export default (async (event) => {
     const decoded = bearer
       ? await auth.verifyIdToken(bearer, true)
       : await auth.verifySessionCookie(session!, true)
-    event.context.user = { uid: decoded.uid }
+    const roles: unknown = decoded.roles
+    event.context.user = {
+      uid: decoded.uid,
+      roles: Array.isArray(roles) && roles.every(role => typeof role === 'string') ? roles : [],
+    }
   }
   catch (error) {
     const code = (error as { code?: string }).code ?? ''
@@ -55,6 +59,18 @@ The second argument `true` checks for revoked sessions, which makes a request to
 ::note
 When Firebase cannot download Google's public keys, the SDK reports `auth/argument-error`, the same code as a malformed token. That rare case answers 401. Keys are cached, so it only happens when they are refreshed.
 ::
+
+```ts [server/types/auth.d.ts]
+import 'h3'
+
+declare module 'h3' {
+  interface H3EventContext {
+    user?: { uid: string; roles: string[] }
+  }
+}
+```
+
+Public and visitor routes skip `verifyUser`, so `event.context.user` stays unset. See [Storing the user for the handler](/docs/verify-user#storing-the-user-for-the-handler) for the `requireUser` helper.
 
 ## Creating the session Cookie
 
