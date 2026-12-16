@@ -33,7 +33,7 @@ export async function auditRoutes(
   }))
   const unguarded = results.filter(result => !result.guarded).map(result => result.file)
   const implicitAccess = requireExplicitAccess
-    ? results.filter(result => !result.explicitAccess).map(result => result.file)
+    ? results.filter(result => result.access === 'default' || result.access === 'unknown').map(result => result.file)
     : []
   if (unguarded.length || implicitAccess.length) {
     const messages = ['[bffGuard] Route coverage check failed.']
@@ -47,6 +47,7 @@ export async function auditRoutes(
     )
     throw new Error(messages.join('\n'))
   }
+  return results.map(({ file, access }) => ({ file, access }))
 }
 
 export async function findInternalApiFetches(
@@ -102,30 +103,33 @@ function inspectDefaultExport(source: ts.SourceFile) {
     && bindings.has(statement.expression.expression.text)
     && statement.expression.arguments.length > 0)
   if (!call || !ts.isExportAssignment(call) || !ts.isCallExpression(call.expression)) {
-    return { guarded: false, explicitAccess: false }
+    return { guarded: false, access: 'unknown' as const }
   }
-  return { guarded: true, explicitAccess: hasLiteralAccess(unwrap(call.expression.arguments[1])) }
+  return { guarded: true, access: readAccess(unwrap(call.expression.arguments[1])) }
 }
 
-const accessValues = ['user', 'visitor', 'public']
+type RouteAccess = 'user' | 'visitor' | 'public' | 'default' | 'unknown'
 
 // The last member that can set access decides the value at runtime, so a
 // spread, a computed key or another access property after the literal
 // overrides it.
-function hasLiteralAccess(options: ts.Expression | undefined) {
-  if (!options || !ts.isObjectLiteralExpression(options)) return false
-  let explicit = false
+function readAccess(options: ts.Expression | undefined): RouteAccess {
+  if (!options) return 'default'
+  if (!ts.isObjectLiteralExpression(options)) return 'unknown'
+  let access: RouteAccess = 'default'
   for (const property of options.properties) {
     const name = property.name ? propertyName(property.name) : undefined
     if (ts.isSpreadAssignment(property) || (property.name && name === undefined)) {
-      explicit = false
+      access = 'unknown'
     } else if (name === 'access') {
       const value = ts.isPropertyAssignment(property) ? unwrap(property.initializer) : undefined
-      explicit = !!value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value))
-        && accessValues.includes(value.text)
+      const mode = value && (ts.isStringLiteral(value) || ts.isNoSubstitutionTemplateLiteral(value))
+        ? value.text
+        : undefined
+      access = mode === 'user' || mode === 'visitor' || mode === 'public' ? mode : 'unknown'
     }
   }
-  return explicit
+  return access
 }
 
 function propertyName(name: ts.PropertyName) {

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildNuxt, loadNuxt } from '@nuxt/kit'
+import { buildNuxt, loadNuxt, useLogger } from '@nuxt/kit'
 import { expect, test } from 'vitest'
 import { auditRoutes, findInternalApiFetches } from '../src/route-audit'
 
@@ -45,7 +45,9 @@ test('custom patterns accept explicit aliases and reject fake wrappers and re-ex
       "import { defineBffHandler as guard } from '#bff-guard'",
       "export default guard(() => 200, { access: 'public' })",
     ].join('\n'))
-    await expect(auditRoutes([server], ['server/routes/**'], [], root)).resolves.toBeUndefined()
+    await expect(auditRoutes([server], ['server/routes/**'], [], root)).resolves.toEqual([
+      { file: 'server/routes/health.get.ts', access: 'public' },
+    ])
 
     await writeFile(join(server, 'routes', 'fake.get.ts'), [
       "import { defineBffHandler } from './local'",
@@ -78,7 +80,7 @@ test.each([
       "const options = { access: 'user' as const }",
       `export default defineBffHandler(() => 200, ${literal})`,
     ].join('\n'))
-    await expect(auditRoutes([server], ['server/api/**'], [], root, true)).resolves.toBeUndefined()
+    await expect(auditRoutes([server], ['server/api/**'], [], root, true)).resolves.toHaveLength(1)
   } finally {
     await rm(root, { recursive: true, force: true })
   }
@@ -121,11 +123,73 @@ test('explicit access is optional by default', async () => {
       "import { defineBffHandler } from '#bff-guard'",
       'export default defineBffHandler(() => 200)',
     ].join('\n'))
-    await expect(auditRoutes([server], ['server/api/**'], [], root)).resolves.toBeUndefined()
+    await expect(auditRoutes([server], ['server/api/**'], [], root)).resolves.toEqual([
+      { file: 'server/api/implicit.get.ts', access: 'default' },
+    ])
   } finally {
     await rm(root, { recursive: true, force: true })
   }
 })
+
+const reportRoutes = {
+  'a-user': "{ access: 'user' }",
+  'b-visitor': "{ access: 'visitor' }",
+  'c-public': "({ access: 'public' } as const)",
+  'd-default': '{}',
+  'e-unknown': "{ access: 'public', ...options }",
+}
+
+test('reports route access without failing a visitor-default Nuxt build', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-report-'))
+  const server = join(root, 'server')
+  const logger = useLogger()
+  const level = logger.level
+  const messages: unknown[] = []
+  const reporter: Parameters<typeof logger.addReporter>[0] = {
+    log(entry) {
+      if (entry.tag === 'bffGuard' && entry.type === 'info') messages.push(entry.args[0])
+    },
+  }
+  logger.addReporter(reporter)
+  try {
+    await mkdir(join(server, 'api'), { recursive: true })
+    await Promise.all(Object.entries(reportRoutes).map(([name, options]) =>
+      writeFile(join(server, 'api', name + '.get.ts'), [
+        "import { defineBffHandler } from '#bff-guard'",
+        "const options = { access: 'visitor' as const }",
+        `export default defineBffHandler(() => 200, ${options})`,
+      ].join('\n'))))
+
+    const routes = await auditRoutes([server], ['server/api/**'], [], root)
+    expect(routes.map(route => route.access)).toEqual(['user', 'visitor', 'public', 'default', 'unknown'])
+    const nuxt = await loadNuxt({
+      cwd: fileURLToPath(new URL('./fixture', import.meta.url)),
+      dev: false,
+      overrides: {
+        buildDir: join(root, 'build'),
+        nitro: { scanDirs: [server] },
+        bffGuard: { access: 'visitor', routePatterns: ['server/api/[a-e]-*.get.ts'] },
+      },
+    })
+    try {
+      logger.level = 3
+      await expect(buildNuxt(nuxt)).resolves.toBeUndefined()
+      expect(messages).toHaveLength(1)
+      const message = messages[0]
+      expect(message).toMatch(/Public routes:[\s\S]*c-public\.get\.ts/)
+      expect(message).toMatch(/Visitor routes:[\s\S]*b-visitor\.get\.ts/)
+      expect(message).toMatch(/Unknown route access[\s\S]*e-unknown\.get\.ts/)
+      expect(message).toContain("1 routes use the default access 'visitor'")
+      expect(message).not.toMatch(/a-user|d-default/)
+    } finally {
+      await nuxt.close()
+    }
+  } finally {
+    logger.removeReporter(reporter)
+    logger.level = level
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)
 
 test('reports missing guards and explicit access in separate lists', async () => {
   const root = await mkdtemp(join(tmpdir(), 'bff-audit-'))

@@ -51,6 +51,26 @@ export default defineNuxtModule<ModuleOptions>({
       const patterns = routePatterns.map(pattern => pattern === 'server/api/**'
         ? 'server/' + apiDir + '/**'
         : pattern)
+      const routes = await auditRoutes(
+        nitro.options.scanDirs,
+        patterns,
+        nitro.options.ignore,
+        nuxt.options.rootDir,
+        options.requireExplicitAccess ?? false,
+      )
+      const report: string[] = []
+      for (const [mode, heading] of [
+        ['public', 'Public routes:'],
+        ['visitor', 'Visitor routes:'],
+        ['unknown', 'Unknown route access. Check these routes manually because access is not a literal:'],
+      ] as const) {
+        const files = routes.filter(route => route.access === mode).map(route => route.file)
+        if (files.length) report.push(heading, ...files.map(file => '  - ' + file))
+      }
+      const defaults = routes.filter(route => route.access === 'default').length
+      if (access === 'visitor' && defaults) report.push(`${defaults} routes use the default access 'visitor'`)
+      if (report.length) useLogger('bffGuard').info(report.join('\n'))
+
       const internalFetches = await findInternalApiFetches(
         nitro.options.scanDirs,
         nitro.options.ignore,
@@ -62,13 +82,6 @@ export default defineNuxtModule<ModuleOptions>({
           ...internalFetches.map(location => `  - ${location.file}:${location.line}`),
         ].join('\n'))
       }
-      await auditRoutes(
-        nitro.options.scanDirs,
-        patterns,
-        nitro.options.ignore,
-        nuxt.options.rootDir,
-        options.requireExplicitAccess ?? false,
-      )
     })
 
     const verifier = options.verifyUser

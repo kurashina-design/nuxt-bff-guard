@@ -183,7 +183,7 @@ The guard stops people who are not signed in from calling your BFF, and stops ot
 ## Migrating from an existing BFF guard
 
 1. Move the identity check into `verifyUser`, including the Cookie name, the token verification rules and the app-wide 403 rule.
-2. Move each protected route's handler into `defineBffHandler`. If middleware attached credentials or forwarded requests upstream, move that into a function the handler calls after the guard.
+2. Move each protected route's handler into `defineBffHandler`. If middleware attached credentials or forwarded requests upstream, move that into a function the handler calls after the guard. Route rules, middleware, and caches in front of the handler can run before the guard, including for requests from users who are signed out.
 3. Walk through the auth flow and add `{ access: 'public' }` to the routes needed when the Cookie has not been issued, was deleted, or has expired. Replace internal-only HTTP routes with direct calls to server functions. The build warning finds literal `/api` calls made with `$fetch`, `event.$fetch`, or `event.fetch`; still review variable-built URLs and other API prefixes yourself.
 4. Remove `apiPrefix`, `publicPaths` and `internalRequests` from older versions; if they remain, startup fails with an error. Also remove any internal request marker and any replaced global `$fetch`.
 5. Call the BFF without credentials and confirm that the protected routes answer 401. Then check the public routes and the manual items below.
