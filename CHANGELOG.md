@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0]
+
 ### Added
 
 - A build-time report of public and visitor routes, the count of routes inheriting visitor access, and routes whose access needs manual review.
@@ -48,7 +50,8 @@ The first release.
 - A build-time check that fails when a file-based route under `routePatterns` (default `server/api/**`) does not `export default` a direct call of `defineBffHandler`.
 - Production builds and startup fail when `access` is `'user'` and `verifyUser` is not set.
 
-[Unreleased]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/kurashina-design/nuxt-bff-guard/compare/v0.1.0...v0.1.1
