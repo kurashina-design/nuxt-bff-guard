@@ -5,7 +5,7 @@ Out of the box, every Nuxt server route can be called by anyone. Nuxt BFF Guard 
 - **Apps with user accounts:** the handler runs only after your existing user check passes, and Cookie-based writes must come from your own origin.
 - **Sites without user accounts** (a corporate site's contact form, a search box that calls a paid API): only `fetch()` calls from your own pages reach the handler.
 
-Documentation and examples: https://nuxt-bff-guard.kurashina.jp
+Documentation and examples: https://nuxt-bff-guard.kurashina.jp. The website is the complete reference; this README covers installation and the essentials.
 
 ## Install
 
@@ -70,13 +70,16 @@ A visitor route accepts a request only when the browser marks it as a fetch from
 
 A script can still copy the header, so this is not a lock against determined automation. Add a bot check such as Cloudflare Turnstile and rate limits to routes that send mail or spend money.
 
-Data that pages load during server-side rendering is not something to protect: anyone can open the page and read it. Mark those routes `access: 'public'`. A visitor route would give inconsistent results there: `useFetch` forwards the page request's `Sec-Fetch-Site`, so the SSR call passes when the visitor reloaded a page of your site and fails when they arrived from a search engine or typed the URL.
+> [!IMPORTANT]
+> Mark routes that pages load during server-side rendering `access: 'public'`, not `'visitor'`. `useFetch` forwards the page request's `Sec-Fetch-Site`, so a visitor route passes the SSR call when the visitor reloaded a page of your site and returns 403 when they arrived from a search engine or typed the URL. It works while you click around your site in development and fails for real visitors in production. That data is not something to protect anyway: anyone can open the page and read it.
 
 Routes choose their own protection with `defineBffHandler(handler, { access: 'user' | 'visitor' | 'public' })`, so a member app can also have a visitor contact form.
 
 ## Catch missing guards at build time
 
 By default the module reads every route file under `server/api/**`. If a file does not `export default` a direct call of `defineBffHandler` imported from `#bff-guard`, the build fails and lists the file. Renamed named imports are fine, and so are options such as `{ access: 'public' }`. Re-exports from another file, variables, and custom wrappers are rejected; wrap the handler directly in the route file instead.
+
+Event handler helpers from other modules go inside the guard, never outside it: `defineBffHandler(defineOtherEventHandler(handler), { access: 'public' })`. Check what a helper does before you replace it with `defineBffHandler`, because it may do more than `defineEventHandler`. Never nest a caching helper such as `defineCachedEventHandler` in a user or visitor route. See [Combining with other handler helpers](https://nuxt-bff-guard.kurashina.jp/docs/route-coverage#combining-with-other-handler-helpers), and [Sitemap sources](https://nuxt-bff-guard.kurashina.jp/examples/sitemap-sources) for `@nuxtjs/sitemap`.
 
 To also check `server/routes/private/**`, for example, list it in `nuxt.config.ts`. Your array replaces the default, so keep `server/api/**` to go on protecting the API.
 
