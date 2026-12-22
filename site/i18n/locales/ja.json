@@ -15,7 +15,7 @@
   "hero": {
     "badge": "Nuxt モジュール · 1.0 未満",
     "title": "サーバー側のコードは見えなくても、API\u00a0は外部からアクセスできます。",
-    "description": "Nuxt BFF Guard は、server/api のすべてのルートに共通の保護を適用するモジュールです。今お使いの認証基盤をそのまま利用でき、保護漏れはビルド時に検出します。",
+    "description": "Nuxt BFF Guard は、アプリの BFF（Backend for Frontend）である server/api のすべてのルートに、共通の保護を適用するモジュールです。今お使いの認証基盤をそのまま利用でき、保護漏れはビルド時に検出します。",
     "points": {
       "policy": "server/api のすべてのルートに共通の保護",
       "auth": "既存の認証基盤をそのまま利用",

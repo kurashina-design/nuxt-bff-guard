@@ -2,6 +2,8 @@
 
 Out of the box, every Nuxt server route can be called by anyone. Nuxt BFF Guard closes that gap with one wrapper, `defineBffHandler`, and a build that fails when a route forgets it.
 
+BFF stands for Backend for Frontend: the server-side API that your own pages call. In a Nuxt app, that is `server/api`. See [What is a BFF?](https://nuxt-bff-guard.kurashina.jp/docs/what-is-a-bff)
+
 - **Apps with user accounts:** the handler runs only after your existing user check passes, and Cookie-based writes must come from your own origin.
 - **Sites without user accounts** (a corporate site's contact form, a search box that calls a paid API): only `fetch()` calls from your own pages reach the handler.
 
