@@ -15,7 +15,7 @@
   "hero": {
     "badge": "Nuxt module · Pre-1.0",
     "title": "Your server-side code is private. Your API endpoints aren't.",
-    "description": "Nuxt BFF Guard applies one access policy to every route in server/api. It works with the authentication you already have, and fails the build when a route is left unprotected.",
+    "description": "Nuxt BFF Guard applies one access policy to every route in server/api, your app's BFF (Backend for Frontend). It works with the authentication you already have, and fails the build when a route is left unprotected.",
     "points": {
       "policy": "One access policy for every route in server/api",
       "auth": "Works with your existing auth provider",
