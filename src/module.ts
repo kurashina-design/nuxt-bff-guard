@@ -53,6 +53,7 @@ export default defineNuxtModule<ModuleOptions>({
       access,
       writeMethods: (options.writeMethods ?? ['POST', 'PUT', 'PATCH', 'DELETE']).map(method => method.toUpperCase()),
       dev: nuxt.options.dev,
+      verifyVisitor: Boolean(options.verifyVisitor),
     }
     nuxt.hook('nitro:build:before', async nitro => {
       const apiDir = nitro.options.apiDir || 'api'

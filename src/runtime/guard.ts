@@ -32,10 +32,11 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
         }
         deny(path, method, 403)
       }
-      if (verifyVisitor !== undefined) {
+      if (settings.verifyVisitor) {
         let status: 403 | 429 | 503 | undefined
         try {
-          if (await verifyVisitor(event) !== true) status = 403
+          if (typeof verifyVisitor !== 'function') status = 503
+          else if (await verifyVisitor(event) !== true) status = 403
         } catch (error) {
           status = visitorFailureStatus(error)
         }
