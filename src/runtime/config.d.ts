@@ -5,5 +5,6 @@ declare module '#bff-guard-config' {
     access: 'user' | 'visitor'
     writeMethods: string[]
     dev: boolean
+    verifyVisitor: boolean
   }
 }

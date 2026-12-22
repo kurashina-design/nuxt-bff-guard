@@ -3,7 +3,7 @@ import { setup, url } from '@nuxt/test-utils/e2e'
 import { expect, test } from 'vitest'
 import { send } from './http'
 
-await setup({ rootDir: fileURLToPath(new URL('./fixture', import.meta.url)), setupTimeout: 120_000, port: 5230 })
+await setup({ rootDir: fileURLToPath(new URL('./fixture', import.meta.url)), setupTimeout: 120_000 })
 
 const get = (path: string, headers?: import('node:http').OutgoingHttpHeaders) => send(url('/'), path, { headers })
 const post = (path: string, headers?: import('node:http').OutgoingHttpHeaders) => send(url('/'), path, { method: 'POST', headers })
