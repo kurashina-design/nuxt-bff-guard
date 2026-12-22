@@ -3,11 +3,33 @@ import { setup, url } from '@nuxt/test-utils/e2e'
 import { expect, test } from 'vitest'
 import { send } from './http'
 
-await setup({ rootDir: fileURLToPath(new URL('./fixture', import.meta.url)), setupTimeout: 120_000 })
+await setup({ rootDir: fileURLToPath(new URL('./fixture', import.meta.url)), setupTimeout: 120_000, port: 5230 })
 
 const get = (path: string, headers?: import('node:http').OutgoingHttpHeaders) => send(url('/'), path, { headers })
 const post = (path: string, headers?: import('node:http').OutgoingHttpHeaders) => send(url('/'), path, { method: 'POST', headers })
 const cookie = { cookie: 'session=demo-user' }
+
+test.each([['true', 200], ['false', 403], ['undefined', 403], ['truthy', 403], ['403', 403], ['429', 429], ['500', 503]])(
+  'applies verifyVisitor outcome %s before GET and POST handlers',
+  async (outcome, status) => {
+    for (const call of [get, post]) {
+      const response = await call('/api/contact', { 'sec-fetch-site': 'same-origin', 'x-test-visitor': outcome })
+      expect(response.status).toBe(status)
+      expect(response.headers['x-fixture-visitor-check']).toBe('ran')
+      expect(response.headers['x-fixture-handler']).toBe(status === 200 ? 'ran' : undefined)
+      expect(response.headers['cache-control']).toBe('private, no-store')
+    }
+  },
+)
+
+test('skips verifyVisitor after a failed site check and on user and public routes', async () => {
+  const headers = { 'x-test-visitor': '429', 'sec-fetch-site': 'cross-site' }
+  for (const [path, status] of [['/api/contact', 403], ['/api/upstream', 200], ['/api/health', 200]] as const) {
+    const response = await get(path, { ...headers, ...cookie })
+    expect(response.status).toBe(status)
+    expect(response.headers['x-fixture-visitor-check']).toBeUndefined()
+  }
+})
 
 test('denies before the wrapped handler and allows authenticated calls', async () => {
   const rejected = await get('/api/upstream')

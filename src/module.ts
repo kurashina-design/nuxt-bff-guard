@@ -1,9 +1,10 @@
 import { addServerPlugin, addServerTemplate, addTypeTemplate, createResolver, defineNuxtModule, getNitroVersion, useLogger } from '@nuxt/kit'
 import { isAbsolute, resolve } from 'node:path'
 import type { H3Event } from 'h3'
-import { auditRoutes, findInternalApiFetches, guardImport } from './route-audit'
+import { auditRoutes, findInternalApiFetches, guardImport, publicWriteRoutes } from './route-audit'
 
 export type VerifyUser = (event: H3Event) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
+export type VerifyVisitor = (event: H3Event) => boolean | Promise<boolean>
 
 export interface ModuleOptions {
   /** Default protection of routes: 'user' needs verifyUser; 'visitor' is for sites without user accounts. */
@@ -15,6 +16,8 @@ export interface ModuleOptions {
   writeMethods?: string[]
   /** Server module with a default VerifyUser export, relative to rootDir. */
   verifyUser?: string
+  /** Server module with a default VerifyVisitor export, relative to rootDir. */
+  verifyVisitor?: string
 }
 
 export default defineNuxtModule<ModuleOptions>({
@@ -46,6 +49,11 @@ export default defineNuxtModule<ModuleOptions>({
       || pattern.includes('\\') || pattern.split('/').includes('..') || pattern.slice(7).startsWith('!'))) {
       throw new Error('[bffGuard] routePatterns must contain positive server/ glob patterns')
     }
+    const settings = {
+      access,
+      writeMethods: (options.writeMethods ?? ['POST', 'PUT', 'PATCH', 'DELETE']).map(method => method.toUpperCase()),
+      dev: nuxt.options.dev,
+    }
     nuxt.hook('nitro:build:before', async nitro => {
       const apiDir = nitro.options.apiDir || 'api'
       const patterns = routePatterns.map(pattern => pattern === 'server/api/**'
@@ -69,6 +77,8 @@ export default defineNuxtModule<ModuleOptions>({
       }
       const defaults = routes.filter(route => route.access === 'default').length
       if (access === 'visitor' && defaults) report.push(`${defaults} routes use the default access 'visitor'`)
+      const writes = publicWriteRoutes(routes, settings.writeMethods)
+      if (writes.length) report.push('Public routes that accept writes:', ...writes.map(file => '  - ' + file))
       if (report.length) useLogger('bffGuard').info(report.join('\n'))
 
       const internalFetches = await findInternalApiFetches(
@@ -84,22 +94,19 @@ export default defineNuxtModule<ModuleOptions>({
       }
     })
 
-    const verifier = options.verifyUser
-      ? (isAbsolute(options.verifyUser) ? options.verifyUser : resolve(nuxt.options.rootDir, options.verifyUser))
-      : undefined
-    const settings = {
-      access,
-      writeMethods: (options.writeMethods ?? ['POST', 'PUT', 'PATCH', 'DELETE']).map(method => method.toUpperCase()),
-      dev: nuxt.options.dev,
+    const verifierExport = (name: 'verifyUser' | 'verifyVisitor') => {
+      const path = options[name]
+      if (!path) return 'export const ' + name + ' = undefined'
+      const file = isAbsolute(path) ? path : resolve(nuxt.options.rootDir, path)
+      return 'export { default as ' + name + ' } from ' + JSON.stringify(file)
     }
 
     addServerTemplate({
       filename: '#bff-guard-config',
       getContents: () => [
         'export const settings = ' + JSON.stringify(settings),
-        verifier
-          ? 'export { default as verifyUser } from ' + JSON.stringify(verifier)
-          : 'export const verifyUser = undefined',
+        verifierExport('verifyUser'),
+        verifierExport('verifyVisitor'),
       ].join('\n'),
     })
     addServerTemplate({

@@ -4,7 +4,21 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildNuxt, loadNuxt, useLogger } from '@nuxt/kit'
 import { expect, test } from 'vitest'
-import { auditRoutes, findInternalApiFetches } from '../src/route-audit'
+import { auditRoutes, findInternalApiFetches, publicWriteRoutes } from '../src/route-audit'
+
+test('reports public write routes using Nitro method suffixes and configured methods', () => {
+  const routes = [
+    'contact.post.ts', '[id].delete.ts', 'health.get.ts', 'index.ts', 'entry.put.prod.mts',
+    'index.prerender.ts', 'ping.options.ts',
+  ].map(file => ({ file, access: 'public' as const }))
+  const all = [...routes, { file: 'unknown.post.ts', access: 'unknown' as const }]
+  expect(publicWriteRoutes(all, ['POST', 'DELETE', 'PUT'])).toEqual([
+    'contact.post.ts', '[id].delete.ts', 'index.ts (any method)', 'entry.put.prod.mts', 'index.prerender.ts (any method)',
+  ])
+  expect(publicWriteRoutes(all, ['get', 'OPTIONS'])).toEqual([
+    'health.get.ts', 'index.ts (any method)', 'index.prerender.ts (any method)', 'ping.options.ts',
+  ])
+})
 
 test.each([
   { directory: 'api', bffGuard: {} },

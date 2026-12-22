@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Optional `verifyVisitor` hook for visitor-wide bot checks after Fetch Metadata validation.
+- A build-time list of public routes that accept configured write methods.
+- An English and Japanese guide to adding sign-in to a visitor-default site.
+
 ## [0.3.0]
 
 ### Added
