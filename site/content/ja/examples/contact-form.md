@@ -13,7 +13,7 @@ uses: ["access: 'visitor'", '@nuxtjs/turnstile', verifyTurnstileToken, nuxt-secu
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
   modules: ['@kurashina-design/nuxt-bff-guard', '@nuxtjs/turnstile', 'nuxt-security'],
-  bffGuard: { access: 'visitor' },
+  bffGuard: { access: 'visitor', verifyVisitor: './server/auth/verify-visitor.ts' },
   turnstile: { siteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY },
   runtimeConfig: {
     turnstile: { secretKey: '' }, // NUXT_TURNSTILE_SECRET_KEY
@@ -30,6 +30,16 @@ export default defineNuxtConfig({
 })
 ```
 
+```ts [server/auth/verify-visitor.ts]
+import type { VerifyVisitor } from '@kurashina-design/nuxt-bff-guard'
+
+export default (async (event) => {
+  const token = event.headers.get('x-turnstile-token')
+  if (!token) return false
+  return (await verifyTurnstileToken(token, event)).success
+}) satisfies VerifyVisitor
+```
+
 ```ts [server/api/contact.post.ts]
 import { defineBffHandler } from '#bff-guard'
 import { z } from 'zod'
@@ -38,14 +48,10 @@ const contactSchema = z.object({
   name: z.string().min(1).max(100),
   email: z.string().email(),
   message: z.string().min(1).max(5000),
-  token: z.string(),
 })
 
 export default defineBffHandler(async (event) => {
-  const { token, ...contact } = await readValidatedBody(event, contactSchema.parse)
-
-  const check = await verifyTurnstileToken(token, event)
-  if (!check.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
+  const contact = await readValidatedBody(event, contactSchema.parse)
 
   await $fetch('https://api.mail.example/send', {
     method: 'POST',
@@ -62,7 +68,12 @@ const form = reactive({ name: '', email: '', message: '', token: '' })
 const sent = ref(false)
 
 async function submit() {
-  await $fetch('/api/contact', { method: 'POST', body: form })
+  const { token, ...body } = form
+  await $fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'X-Turnstile-Token': token },
+    body,
+  })
   sent.value = true
 }
 </script>
@@ -85,7 +96,7 @@ async function submit() {
 | --- | --- |
 | 他のサイトのフォームやスクリプト | ガード（403） |
 | ブラウザーのヘッダーを送らない `curl` | ガード（403） |
-| ヘッダーを真似るスクリプト | Turnstile（400） |
+| 有効なトークンを持たず、ヘッダーを真似るスクリプト | `verifyVisitor` での Turnstile 検証（403） |
 | 1つのアドレスからの大量の送信 | nuxt-security（429） |
 | 巨大なリクエスト本文 | nuxt-security（413）とスキーマ |
 
@@ -97,12 +108,14 @@ async function submit() {
 import { defineBffHandler } from '#bff-guard'
 
 export default defineBffHandler(async (event) => {
-  const { email, turnstileToken } = await readBody<{ email: string, turnstileToken: string }>(event)
+  const turnstileToken = event.headers.get('x-turnstile-token')
+  if (!turnstileToken) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
   // 通信の失敗はここで例外になる → 5xx。確認の失敗は success: false を返す
   const result = await verifyTurnstileToken(turnstileToken, event)
   if (!result.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
+  const { email } = await readBody<{ email: string }>(event)
   await startSignup(email)
   return { ok: true }
 }, { access: 'public' })

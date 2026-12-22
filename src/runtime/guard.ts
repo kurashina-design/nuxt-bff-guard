@@ -6,8 +6,8 @@ import {
   setResponseHeader,
 } from 'h3'
 import type { EventHandler, EventHandlerRequest, H3Event } from 'h3'
-import { settings, verifyUser } from '#bff-guard-config'
-import { accessValues, failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest } from './policy'
+import { settings, verifyUser, verifyVisitor } from '#bff-guard-config'
+import { accessValues, failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest, visitorFailureStatus } from './policy'
 import type { Access, DenyStatus } from './policy'
 
 /** Apply the BFF policy to this handler before running application code. */
@@ -31,6 +31,15 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
           console.warn('[bffGuard] Visitor route refused a request that is not a fetch from this site\'s pages. If a page loads this route during SSR, use access: \'public\'.', { path, method, secFetchSite: site })
         }
         deny(path, method, 403)
+      }
+      if (verifyVisitor !== undefined) {
+        let status: 403 | 429 | 503 | undefined
+        try {
+          if (await verifyVisitor(event) !== true) status = 403
+        } catch (error) {
+          status = visitorFailureStatus(error)
+        }
+        if (status !== undefined) deny(path, method, status, settings.dev)
       }
       return await handler(event)
     }
@@ -63,8 +72,8 @@ function isSameOrigin(event: H3Event) {
     new URL(getRequestProtocol(event) + '://' + getRequestHost(event, { xForwardedHost: true })).origin)
 }
 
-function deny(path: string, method: string, statusCode: DenyStatus): never {
-  console.warn('[bffGuard]', { path, method, statusCode })
-  const statusMessage = { 401: 'Unauthorized', 403: 'Forbidden', 503: 'Service Unavailable' }[statusCode]
+function deny(path: string, method: string, statusCode: DenyStatus, log = true): never {
+  if (log) console.warn('[bffGuard]', { path, method, statusCode })
+  const statusMessage = { 401: 'Unauthorized', 403: 'Forbidden', 429: 'Too Many Requests', 503: 'Service Unavailable' }[statusCode]
   throw createError({ statusCode, statusMessage })
 }

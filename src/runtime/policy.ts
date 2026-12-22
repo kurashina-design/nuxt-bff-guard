@@ -1,7 +1,7 @@
 // Pure decisions of the guard, with no h3 or Nitro imports.
 // guard.ts applies them to a request; the website's request simulator imports the same functions.
 
-export type DenyStatus = 401 | 403 | 503
+export type DenyStatus = 401 | 403 | 429 | 503
 
 /**
  * How a route is protected.
@@ -27,6 +27,13 @@ export function failureStatus(error: unknown): DenyStatus {
   const statusCode = (error as { statusCode?: unknown } | null)?.statusCode
   if (statusCode === 403) return 403
   if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) return 401
+  return 503
+}
+
+export function visitorFailureStatus(error: unknown): 403 | 429 | 503 {
+  const statusCode = (error as { statusCode?: unknown } | null)?.statusCode
+  if (statusCode === 429) return 429
+  if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) return 403
   return 503
 }
 

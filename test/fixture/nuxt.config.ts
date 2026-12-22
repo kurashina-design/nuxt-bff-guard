@@ -5,6 +5,7 @@ export default defineNuxtConfig({
   modules: [process.env.BFF_TEST_DIST === '1' ? '@kurashina-design/nuxt-bff-guard' : '../../src/module'],
   compatibilityDate: '2026-11-27',
   bffGuard: {
+    verifyVisitor: './server/auth/verify-visitor.ts',
     verifyUser: fileURLToPath(new URL('../../playground/server/auth/verify-user.ts', import.meta.url)),
   },
 })

@@ -42,6 +42,7 @@ export default defineBffHandler(async (event) => {
 | `routePatterns` | `['server/api/**']` | Globs of route files that must declare the guard. Checked at build time. |
 | `requireExplicitAccess` | `false` | When `true`, every checked route must set a literal `access: 'user'`, `'visitor'`, or `'public'`. |
 | `verifyUser` | none | Server file whose default export is the verification function. Relative to the project root, or absolute. Required in production when `access` is `'user'`. |
+| `verifyVisitor` | none | Server file that default-exports a `VerifyVisitor` function. Relative to the project root, or absolute. |
 | `writeMethods` | `['POST', 'PUT', 'PATCH', 'DELETE']` | Methods that need the same-origin check. Do not change state in GET. |
 
 ## Sites without user accounts
@@ -69,6 +70,8 @@ export default defineBffHandler(async (event) => {
 A visitor route accepts a request only when the browser marks it as a fetch from your own pages (`Sec-Fetch-Site: same-origin`), for every method, reads included. Other websites cannot call it through their visitors' browsers, opening the URL directly is refused, and plain `curl` without that header gets 403. All current browsers send the header.
 
 A script can still copy the header, so this is not a lock against determined automation. Add a bot check such as Cloudflare Turnstile and rate limits to routes that send mail or spend money.
+
+Set `verifyVisitor: './server/auth/verify-visitor.ts'` for a bot check on all visitor routes. The default export has type `VerifyVisitor = (event: H3Event) => boolean | Promise<boolean>`. It runs after the Fetch Metadata check and before the handler on every method. User and public routes skip it. Only `true` allows the request. Other results return 403. Thrown errors with `statusCode` 429 stay 429, other 4xx errors become 403, and other exceptions become 503. Make any per-path or per-method decisions in the hook and pass tokens in a header such as `X-Turnstile-Token` so the handler can read the body. See the [contact form example](https://nuxt-bff-guard.kurashina.jp/examples/contact-form/) and the [Japanese guide](https://nuxt-bff-guard.kurashina.jp/ja/docs/sites-without-users/#verifyvisitor).
 
 > [!IMPORTANT]
 > Mark routes that pages load during server-side rendering `access: 'public'`, not `'visitor'`. `useFetch` forwards the page request's `Sec-Fetch-Site`, so a visitor route passes the SSR call when the visitor reloaded a page of your site and returns 403 when they arrived from a search engine or typed the URL. It works while you click around your site in development and fails for real visitors in production. That data is not something to protect anyway: anyone can open the page and read it.

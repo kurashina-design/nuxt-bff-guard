@@ -1,5 +1,16 @@
 import { expect, test } from 'vitest'
-import { failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest } from '../src/runtime/policy'
+import { failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest, visitorFailureStatus } from '../src/runtime/policy'
+
+test.each([
+  [{ statusCode: 429 }, 429],
+  [{ statusCode: 401 }, 403],
+  [{ statusCode: 403 }, 403],
+  [{ statusCode: 500 }, 503],
+  [{ statusCode: '429' }, 503],
+  [new Error('offline'), 503],
+])('maps visitor verifier error %j to %i', (error, status) => {
+  expect(visitorFailureStatus(error)).toBe(status)
+})
 
 test.each([
   [{ statusCode: 403 }, 403],

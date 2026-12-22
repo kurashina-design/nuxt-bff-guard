@@ -50,6 +50,21 @@ export async function auditRoutes(
   return results.map(({ file, access }) => ({ file, access }))
 }
 
+// Match Nitro 2's method and environment suffix order.
+const routeSuffix = /(?:\.(?<method>connect|delete|get|head|options|patch|post|put|trace))?(?:\.(?:dev|prod|prerender))?$/
+
+export function publicWriteRoutes(routes: readonly { file: string, access: RouteAccess }[], writeMethods: readonly string[]) {
+  const methods = new Set(writeMethods.map(method => method.toUpperCase()))
+  const files: string[] = []
+  for (const { file, access } of routes) {
+    if (access !== 'public') continue
+    const method = routeSuffix.exec(file.replace(routeExtension, ''))?.groups?.method
+    if (!method) files.push(file + ' (any method)')
+    else if (methods.has(method.toUpperCase())) files.push(file)
+  }
+  return files
+}
+
 export async function findInternalApiFetches(
   serverDirs: string[],
   ignore: string[],
