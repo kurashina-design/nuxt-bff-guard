@@ -45,6 +45,11 @@ jobs:
       # nuxt-bff-guard.kurashina.jp, so no base URL is needed. The domain is
       # set in Settings → Pages, not in a CNAME file.
       - run: npx nuxt generate
+      # A site without a sitemap must not be deployed.
+      - uses: kurashina-design/.github/actions/check-site@main
+        with:
+          path: site/.output/public
+          origin: https://nuxt-bff-guard.kurashina.jp
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/.output/public
