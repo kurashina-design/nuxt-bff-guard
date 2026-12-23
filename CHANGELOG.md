@@ -10,7 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - **Production builds now require `verifyUser` for audited user routes even when the default is visitor.**
 - **An upstream `FetchError` now returns 503, except that `verifyUser` preserves upstream 401 and 403.** Deliberate application errors retain their existing mapping.
-- Development warns about coverage failures at startup and after subsequent compilations.
+- **`nuxt dev` no longer stops when a route fails the coverage check.** It warns at startup and after every server rebuild instead. Production builds still fail.
+- `VerifyUser` and `VerifyVisitor` take a second parameter. Functions that accept only `event` still fit, but code that calls a verifier directly, such as a unit test, must now pass `{ access, meta }` to type-check.
 
 ### Added
 
