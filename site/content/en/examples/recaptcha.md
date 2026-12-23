@@ -27,9 +27,9 @@ interface Assessment {
   riskAnalysis?: { score?: number }
 }
 
-export default (async (event) => {
+export default (async (event, { meta }) => {
   const token = event.headers.get('x-recaptcha-token')
-  if (!token) return false
+  if (!token || typeof meta?.action !== 'string') return false
 
   const { recaptcha, public: { recaptchaSiteKey: siteKey } } = useRuntimeConfig(event)
   const { tokenProperties, riskAnalysis } = await $fetch<Assessment>(
@@ -37,17 +37,27 @@ export default (async (event) => {
     {
       method: 'POST',
       headers: { 'x-goog-api-key': recaptcha.apiKey },
-      body: { event: { token, siteKey, expectedAction: 'contact' } },
+      body: { event: { token, siteKey, expectedAction: meta.action } },
     },
-  ).catch(() => {
-    // A wrong key or project answers 4xx. That is not the visitor's fault, so answer 503.
-    throw createError({ statusCode: 503 })
-  })
+  )
 
   return tokenProperties?.valid === true
-    && tokenProperties.action === 'contact'
+    && tokenProperties.action === meta.action
     && (riskAnalysis?.score ?? 0) >= 0.5
 }) satisfies VerifyVisitor
+```
+
+If the API key or project is wrong, Google answers 4xx and `$fetch` throws. The guard then answers 503, not 403, because that is not the visitor's fault. This needs version 0.5.0 or later. See [Recording verifier errors](/docs/troubleshooting#recording-verifier-errors).
+
+Each visitor route names its reCAPTCHA action in `meta`. A route without one refuses every request, so a forgotten action does not go unnoticed.
+
+```ts [server/api/contact.post.ts]
+import { defineBffHandler } from '#bff-guard'
+
+export default defineBffHandler(async (event) => {
+  await sendMail(await readValidatedBody(event, contactSchema.parse))
+  return { ok: true }
+}, { access: 'visitor', meta: { action: 'contact' } })
 ```
 
 On the page, [load the reCAPTCHA script](https://docs.cloud.google.com/recaptcha/docs/instrument-web-pages) and get a token just before sending. A token works once and expires after two minutes.
