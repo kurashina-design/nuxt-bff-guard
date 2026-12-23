@@ -4,7 +4,29 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildNuxt, loadNuxt, useLogger } from '@nuxt/kit'
 import { expect, test } from 'vitest'
-import { auditRoutes, findInternalApiFetches, publicWriteRoutes } from '../src/route-audit'
+import { auditRoutes, findInternalApiFetches, inspectRoutes, publicWriteRoutes } from '../src/route-audit'
+
+test('checks each pattern across all scan directories and treats spread arguments as unknown', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-scan-'))
+  try {
+    const layer = join(root, 'layer/server')
+    const server = join(root, 'server')
+    await mkdir(join(layer, 'api'), { recursive: true })
+    await mkdir(server)
+    await writeFile(join(layer, 'api/item.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      "const args = [() => 200] as const",
+      "export default defineBffHandler(...args, { access: 'user' })",
+    ].join('\n'))
+    const patterns = ['server/api/**', 'server/absent/**']
+    const result = await inspectRoutes([server, layer], patterns, [], root)
+    expect(result.unmatchedPatterns).toEqual(['server/absent/**'])
+    expect(result.routes).toEqual([{ file: 'layer/server/api/item.ts', access: 'unknown' }])
+    await expect(auditRoutes([server, layer], patterns, [], root, true)).rejects.toThrow(/Set access/)
+  } finally {
+    await rm(root, { recursive: true, force: true })
+  }
+})
 
 test('reports public write routes using Nitro method suffixes and configured methods', () => {
   const routes = [
@@ -159,9 +181,11 @@ test('reports route access without failing a visitor-default Nuxt build', async 
   const logger = useLogger()
   const level = logger.level
   const messages: unknown[] = []
+  const warnings: unknown[] = []
   const reporter: Parameters<typeof logger.addReporter>[0] = {
     log(entry) {
       if (entry.tag === 'bffGuard' && entry.type === 'info') messages.push(entry.args[0])
+      if (entry.tag === 'bffGuard' && entry.type === 'warn') warnings.push(entry.args[0])
     },
   }
   logger.addReporter(reporter)
@@ -182,7 +206,7 @@ test('reports route access without failing a visitor-default Nuxt build', async 
       overrides: {
         buildDir: join(root, 'build'),
         nitro: { scanDirs: [server] },
-        bffGuard: { access: 'visitor', routePatterns: ['server/api/[a-e]-*.get.ts'] },
+        bffGuard: { access: 'visitor', routePatterns: ['server/api/[a-e]-*.get.ts', 'server/absent/**'] },
       },
     })
     try {
@@ -194,6 +218,9 @@ test('reports route access without failing a visitor-default Nuxt build', async 
       expect(message).toMatch(/Visitor routes:[\s\S]*b-visitor\.get\.ts/)
       expect(message).toMatch(/Unknown route access[\s\S]*e-unknown\.get\.ts/)
       expect(message).toContain("1 routes use the default access 'visitor'")
+      expect(message).toContain('Audited file routes: 5')
+      expect(message).toContain('Unchecked file routes: 4')
+      expect(warnings.filter(warning => String(warning).includes('server/absent/**'))).toHaveLength(1)
       expect(message).not.toMatch(/a-user|d-default/)
     } finally {
       await nuxt.close()
@@ -201,6 +228,34 @@ test('reports route access without failing a visitor-default Nuxt build', async 
   } finally {
     logger.removeReporter(reporter)
     logger.level = level
+    await rm(root, { recursive: true, force: true })
+  }
+}, 60_000)
+
+test('rejects an audited user route without a verifier under a visitor default', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'bff-mixed-'))
+  try {
+    const server = join(root, 'server')
+    await mkdir(join(server, 'api'), { recursive: true })
+    await writeFile(join(server, 'api/member.get.ts'), [
+      "import { defineBffHandler } from '#bff-guard'",
+      "export default defineBffHandler(() => 200, { access: 'user' })",
+    ].join('\n'))
+    const nuxt = await loadNuxt({
+      cwd: fileURLToPath(new URL('./fixture', import.meta.url)),
+      dev: false,
+      overrides: {
+        buildDir: join(root, 'build'),
+        nitro: { scanDirs: [server] },
+        bffGuard: { access: 'visitor', verifyUser: '' },
+      },
+    })
+    try {
+      await expect(buildNuxt(nuxt)).rejects.toThrow(/verifyUser[\s\S]*member\.get\.ts/)
+    } finally {
+      await nuxt.close()
+    }
+  } finally {
     await rm(root, { recursive: true, force: true })
   }
 }, 60_000)

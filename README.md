@@ -95,13 +95,17 @@ bffGuard: {
 }
 ```
 
-The `server/` prefix of each pattern stands for every Nitro scan directory, so layers and extra scan directories are checked too. The default `server/api/**` follows Nitro's `apiDir` option. The check runs when the build starts; if you add routes while the dev server is running, restart it or check with a production build.
+The `server/` prefix covers all Nitro scan directories, including layers. The default `server/api/**` follows Nitro's `apiDir` option. The build counts audited files and unchecked file routes and warns if an explicitly configured pattern matches no files. Development warns at startup and after server compilations. Production rejects coverage failures and requires `verifyUser` for audited routes with a known user mode, including with a visitor default.
 
 Set `requireExplicitAccess: true` when every route should state its protection mode for review. The second argument must be an object literal whose `access` property is the string literal `'user'`, `'visitor'`, or `'public'`. `as const` and `satisfies` are fine. Missing options, shorthand or computed values, and spread-only objects fail the build, and so does a spread, a computed key or another `access` after the literal, because the last one decides the mode at runtime. These routes are listed separately from routes that omitted `defineBffHandler`. The default is `false`, so existing apps keep the current behavior.
 
 At the same build stage, the module scans every JavaScript and TypeScript file in Nitro's server scan directories and warns once about `$fetch('/api/...')`, `event.$fetch('/api/...')`, and `event.fetch('/api/...')` calls. Each match is listed as `file:line`; the warning does not fail the build. Server-side HTTP calls still pass through the guard, so call the underlying server function directly instead. This is intentionally narrow: it only recognizes string literals and template literals whose fixed prefix is `/api` followed by `/`, `?`, `#` or nothing. URLs assembled in variables and apps that expose their API under another path are not detected. Nitro's `ignore` patterns are respected.
 
 ## Implement verifyUser
+
+Both verifiers receive `{ access, meta }` as their second argument. Set application-defined information in the handler options, for example `{ access: 'user', meta: { allowBearer: true } }`. In the verifier, require an explicit `meta?.allowBearer === true` before permitting that credential type, then verify the token. Existing one-argument implementations still work. Metadata does not affect the guard's own decisions or build report.
+
+An upstream `FetchError` becomes 503. For `verifyUser`, an upstream 401 or 403 keeps its status. Deliberate application errors keep their existing mapping. Thrown verifier errors reach the Nitro `error` hook tagged `bff-guard`. For safe diagnostic logging, see [Troubleshooting](https://nuxt-bff-guard.kurashina.jp/docs/troubleshooting/#recording-verifier-errors).
 
 Write `verifyUser` for the auth provider you use: Auth0, Supabase, Keycloak, Firebase, your own sessions, and so on. Call the server-side session or token check your app already has. The provider's SDK and configuration stay in your app.
 
@@ -112,7 +116,7 @@ How the function fails decides the guard's response. The guard does not reveal t
 | `verifyUser` throws | The guard answers |
 | --- | --- |
 | an error with `statusCode: 403` (a verified user who is not allowed) | 403 |
-| an error with a 4xx `statusCode` such as 401 (missing, invalid or expired Cookie or token) | 401 |
+| an application error with a 4xx `statusCode` such as 401 (missing, invalid or expired Cookie or token) | 401 |
 | an error without `statusCode`, or with a 5xx one (for example, the auth backend cannot be reached) | 503 |
 
 Throw `createError({ statusCode: 401 })` for invalid credentials, and let auth backend failures through. If you turned outages into 401, a client that signs out on 401 would sign users out on every outage. In production the app cannot be built or started without `verifyUser`. In development, protected routes answer 401 until it is set.

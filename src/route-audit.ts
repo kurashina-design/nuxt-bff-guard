@@ -19,35 +19,52 @@ export async function auditRoutes(
   rootDir: string,
   requireExplicitAccess = false,
 ) {
+  const result = await inspectRoutes(serverDirs, routePatterns, ignore, rootDir)
+  const failures = routeAuditFailures(result, requireExplicitAccess)
+  if (failures.length) throw new Error('[bffGuard] Route coverage check failed.\n' + failures.join('\n'))
+  return result.routes
+}
+
+export async function inspectRoutes(
+  serverDirs: string[],
+  routePatterns: string[],
+  ignore: string[],
+  rootDir: string,
+) {
   const patterns = routePatterns.map(pattern => pattern.slice('server/'.length))
-  const groups = await Promise.all(serverDirs.map(cwd => globby(patterns, {
+  const groups = await Promise.all(patterns.map(async pattern => (await Promise.all(serverDirs.map(cwd => globby(pattern, {
     cwd,
     absolute: true,
     dot: true,
     ignore,
-  })))
-  const files = [...new Set(groups.flat())].filter(file => routeExtension.test(file))
+  })))).flat().filter(file => routeExtension.test(file))))
+  const files = [...new Set(groups.flat())]
   const results = await Promise.all(files.sort().map(async file => {
     const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest)
     return { file: relative(rootDir, file), ...inspectDefaultExport(source) }
   }))
   const unguarded = results.filter(result => !result.guarded).map(result => result.file)
-  const implicitAccess = requireExplicitAccess
-    ? results.filter(result => result.access === 'default' || result.access === 'unknown').map(result => result.file)
-    : []
-  if (unguarded.length || implicitAccess.length) {
-    const messages = ['[bffGuard] Route coverage check failed.']
-    if (unguarded.length) messages.push(
-      'Import defineBffHandler from #bff-guard and call it in the default export:',
-      ...unguarded.map(file => '  - ' + file),
-    )
-    if (implicitAccess.length) messages.push(
-      "Set access to 'user', 'visitor', or 'public' with an object literal in each defineBffHandler call:",
-      ...implicitAccess.map(file => '  - ' + file),
-    )
-    throw new Error(messages.join('\n'))
+  return {
+    routes: results.map(({ file, access }) => ({ file, access })),
+    unguarded,
+    unmatchedPatterns: routePatterns.filter((_, index) => groups[index]?.length === 0),
   }
-  return results.map(({ file, access }) => ({ file, access }))
+}
+
+export function routeAuditFailures({ routes, unguarded }: Awaited<ReturnType<typeof inspectRoutes>>, requireExplicitAccess: boolean) {
+  const implicitAccess = requireExplicitAccess
+    ? routes.filter(result => result.access === 'default' || result.access === 'unknown').map(result => result.file)
+    : []
+  const messages: string[] = []
+  if (unguarded.length) messages.push(
+    'Import defineBffHandler from #bff-guard and call it in the default export:',
+    ...unguarded.map(file => '  - ' + file),
+  )
+  if (implicitAccess.length) messages.push(
+    "Set access to 'user', 'visitor', or 'public' with an object literal in each defineBffHandler call:",
+    ...implicitAccess.map(file => '  - ' + file),
+  )
+  return messages
 }
 
 // Match Nitro 2's method and environment suffix order.
@@ -120,7 +137,9 @@ function inspectDefaultExport(source: ts.SourceFile) {
   if (!call || !ts.isExportAssignment(call) || !ts.isCallExpression(call.expression)) {
     return { guarded: false, access: 'unknown' as const }
   }
-  return { guarded: true, access: readAccess(unwrap(call.expression.arguments[1])) }
+  const args = call.expression.arguments
+  const access = args.slice(0, 2).some(ts.isSpreadElement) ? 'unknown' : readAccess(unwrap(args[1]))
+  return { guarded: true, access }
 }
 
 type RouteAccess = 'user' | 'visitor' | 'public' | 'default' | 'unknown'

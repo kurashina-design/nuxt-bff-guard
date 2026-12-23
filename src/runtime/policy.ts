@@ -26,11 +26,13 @@ export function hasBearerShape(authorization: string | null | undefined) {
 export function failureStatus(error: unknown): DenyStatus {
   const statusCode = (error as { statusCode?: unknown } | null)?.statusCode
   if (statusCode === 403) return 403
+  if ((error as { name?: unknown } | null)?.name === 'FetchError') return statusCode === 401 ? 401 : 503
   if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) return 401
   return 503
 }
 
 export function visitorFailureStatus(error: unknown): 403 | 429 | 503 {
+  if ((error as { name?: unknown } | null)?.name === 'FetchError') return 503
   const statusCode = (error as { statusCode?: unknown } | null)?.statusCode
   if (statusCode === 429) return 429
   if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) return 403

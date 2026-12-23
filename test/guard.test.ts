@@ -16,8 +16,26 @@ test.each([['true', 200], ['false', 403], ['undefined', 403], ['truthy', 403], [
       const response = await call('/api/contact', { 'sec-fetch-site': 'same-origin', 'x-test-visitor': outcome })
       expect(response.status).toBe(status)
       expect(response.headers['x-fixture-visitor-check']).toBe('ran')
+      expect(response.headers['x-fixture-visitor-meta']).toBe('visitor:contact')
+      expect(response.headers['x-fixture-captured']).toBe(['403', '429', '500'].includes(outcome) ? 'Error' : undefined)
       expect(response.headers['x-fixture-handler']).toBe(status === 200 ? 'ran' : undefined)
       expect(response.headers['cache-control']).toBe('private, no-store')
+    }
+  },
+)
+
+test.each([[400, 503], [401, 401], [403, 403], [429, 503], [500, 503]])(
+  'handles and reports upstream FetchError %i without exposing it',
+  async (status, expected) => {
+    const user = await get('/api/upstream', { 'x-test-user-fetch-status': String(status), 'x-test-error-hook': 'fail' })
+    const visitor = await get('/api/contact', { 'sec-fetch-site': 'same-origin', 'x-test-visitor': 'fetch' + status })
+    expect(user.status).toBe(expected)
+    expect(user.headers['x-fixture-user-meta']).toBe('user:undefined')
+    expect(visitor.status).toBe(503)
+    for (const response of [user, visitor]) {
+      expect(response.headers['x-fixture-captured']).toBe('FetchError')
+      expect(response.headers['cache-control']).toBe('private, no-store')
+      expect(response.body).not.toContain('synthetic upstream failure')
     }
   },
 )
@@ -79,6 +97,7 @@ test('requires same-origin for Cookie-based writes and prioritizes Fetch Metadat
   expect((await post('/api/upstream', { ...cookie, origin: 'https://other.example' })).status).toBe(403)
   expect((await post('/api/upstream', { ...cookie, origin: new URL(url('/')).origin })).status).toBe(200)
   expect((await post('/api/upstream', { ...cookie, origin: 'https://app.example', 'x-forwarded-host': 'app.example', 'x-forwarded-proto': 'https' })).status).toBe(200)
+  expect((await post('/api/upstream', { ...cookie, origin: 'https://app.example', 'x-forwarded-host': 'app.example', 'x-forwarded-proto': 'http' })).status).toBe(403)
   for (const site of ['same-origin', 'none']) {
     expect((await post('/api/upstream', { ...cookie, 'sec-fetch-site': site })).status).toBe(200)
   }
