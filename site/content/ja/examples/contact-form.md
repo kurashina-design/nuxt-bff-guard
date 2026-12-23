@@ -92,6 +92,8 @@ async function submit() {
 
 ## それぞれの対策が防ぐもの
 
+Turnstile の確認が通らず `verifyVisitor` が `false` を返すと403になります。キーの設定誤りで上流が400を返すなど、呼び出しが `FetchError` を投げた場合は503です。[検証関数のエラーを記録する](/ja/docs/troubleshooting#検証関数のエラーを記録する)を参照してください。
+
 | 試み | 防ぐもの |
 | --- | --- |
 | 他のサイトのフォームやスクリプト | ガード（403） |
@@ -111,8 +113,9 @@ export default defineBffHandler(async (event) => {
   const turnstileToken = event.headers.get('x-turnstile-token')
   if (!turnstileToken) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
-  // 通信の失敗はここで例外になる → 5xx。確認の失敗は success: false を返す
-  const result = await verifyTurnstileToken(turnstileToken, event)
+  const result = await verifyTurnstileToken(turnstileToken, event).catch(() => {
+    throw createError({ statusCode: 503, statusMessage: 'Verification service unavailable' })
+  })
   if (!result.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
   const { email } = await readBody<{ email: string }>(event)

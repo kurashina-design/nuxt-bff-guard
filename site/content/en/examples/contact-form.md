@@ -92,6 +92,8 @@ async function submit() {
 
 ## Who stops what
 
+A rejected Turnstile challenge returns `false` from `verifyVisitor` and produces 403. If the provider request throws a `FetchError` (for example, a misconfigured key produces an upstream 400), the guard returns 503. See [Recording verifier errors](/docs/troubleshooting#recording-verifier-errors).
+
 | Attempt | Stopped by |
 | --- | --- |
 | A form or script on another website | the guard (403) |
@@ -111,8 +113,9 @@ export default defineBffHandler(async (event) => {
   const turnstileToken = event.headers.get('x-turnstile-token')
   if (!turnstileToken) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
-  // A network failure throws here → 5xx. A failed challenge returns success: false.
-  const result = await verifyTurnstileToken(turnstileToken, event)
+  const result = await verifyTurnstileToken(turnstileToken, event).catch(() => {
+    throw createError({ statusCode: 503, statusMessage: 'Verification service unavailable' })
+  })
   if (!result.success) throw createError({ statusCode: 400, statusMessage: 'Challenge failed' })
 
   const { email } = await readBody<{ email: string }>(event)

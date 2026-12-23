@@ -1,10 +1,16 @@
 import { addServerPlugin, addServerTemplate, addTypeTemplate, createResolver, defineNuxtModule, getNitroVersion, useLogger } from '@nuxt/kit'
-import { isAbsolute, resolve } from 'node:path'
+import { isAbsolute, relative, resolve } from 'node:path'
 import type { H3Event } from 'h3'
-import { auditRoutes, findInternalApiFetches, guardImport, publicWriteRoutes } from './route-audit'
+import type { Nitro } from 'nitropack/types'
+import { findInternalApiFetches, guardImport, inspectRoutes, publicWriteRoutes, routeAuditFailures } from './route-audit'
 
-export type VerifyUser = (event: H3Event) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
-export type VerifyVisitor = (event: H3Event) => boolean | Promise<boolean>
+type VerifierRoute<Access extends 'user' | 'visitor'> = Readonly<{
+  access: Access
+  meta: Readonly<Record<string, unknown>> | undefined
+}>
+
+export type VerifyUser = (event: H3Event, route: VerifierRoute<'user'>) => { viaBearer: boolean } | Promise<{ viaBearer: boolean }>
+export type VerifyVisitor = (event: H3Event, route: VerifierRoute<'visitor'>) => boolean | Promise<boolean>
 
 export interface ModuleOptions {
   /** Default protection of routes: 'user' needs verifyUser; 'visitor' is for sites without user accounts. */
@@ -55,19 +61,54 @@ export default defineNuxtModule<ModuleOptions>({
       dev: nuxt.options.dev,
       verifyVisitor: Boolean(options.verifyVisitor),
     }
-    nuxt.hook('nitro:build:before', async nitro => {
+    const rootDir = nuxt.options.rootDir
+    let scanRevision = 0
+    let previousWarnings = new Set<string>()
+    const checkRoutes = async (nitro: Nitro, initial: boolean) => {
+      const revision = ++scanRevision
       const apiDir = nitro.options.apiDir || 'api'
       const patterns = routePatterns.map(pattern => pattern === 'server/api/**'
         ? 'server/' + apiDir + '/**'
         : pattern)
-      const routes = await auditRoutes(
+      const result = await inspectRoutes(
         nitro.options.scanDirs,
         patterns,
         nitro.options.ignore,
-        nuxt.options.rootDir,
-        options.requireExplicitAccess ?? false,
+        rootDir,
       )
-      const report: string[] = []
+      if (revision !== scanRevision) return
+      const logger = useLogger('bffGuard')
+      const { routes, unguarded } = result
+      const missingVerifier = access === 'visitor' && !options.verifyUser
+        ? routes.filter(route => route.access === 'user').map(route => route.file)
+        : []
+      const emptyPatterns = options.routePatterns
+        ? routePatterns.filter((_, index) => result.unmatchedPatterns.includes(patterns[index]!))
+        : []
+      const failures = routeAuditFailures(result, options.requireExplicitAccess ?? false)
+      if (!settings.dev) {
+        for (const pattern of emptyPatterns) logger.warn('No route files matched routePatterns entry: ' + pattern)
+        if (failures.length) throw new Error('[bffGuard] Route coverage check failed.\n' + failures.join('\n'))
+        if (missingVerifier.length) throw new Error('[bffGuard] verifyUser is required for these user routes:\n' + missingVerifier.map(file => '  - ' + file).join('\n'))
+      } else {
+        const warnings = new Set([
+          ...emptyPatterns.map(pattern => 'No route files matched routePatterns entry: ' + pattern),
+          ...unguarded.map(file => 'Route needs defineBffHandler in its default export: ' + file),
+          ...routes.filter(route => options.requireExplicitAccess && route.access !== 'user'
+            && route.access !== 'visitor' && route.access !== 'public').map(route => 'Route needs an explicit access mode: ' + route.file),
+          ...missingVerifier.map(file => 'verifyUser is required for user route: ' + file),
+        ])
+        for (const warning of warnings) if (!previousWarnings.has(warning)) logger.warn(warning)
+        previousWarnings = warnings
+      }
+      if (!initial) return
+      const audited = new Set(routes.map(route => route.file))
+      const unchecked = nitro.scannedHandlers.filter(handler =>
+        handler.route && !handler.middleware && !audited.has(relative(rootDir, handler.handler))).length
+      const report = [
+        'Audited file routes: ' + routes.length,
+        'Unchecked file routes: ' + unchecked,
+      ]
       for (const [mode, heading] of [
         ['public', 'Public routes:'],
         ['visitor', 'Visitor routes:'],
@@ -80,7 +121,17 @@ export default defineNuxtModule<ModuleOptions>({
       if (access === 'visitor' && defaults) report.push(`${defaults} routes use the default access 'visitor'`)
       const writes = publicWriteRoutes(routes, settings.writeMethods)
       if (writes.length) report.push('Public routes that accept writes:', ...writes.map(file => '  - ' + file))
-      if (report.length) useLogger('bffGuard').info(report.join('\n'))
+      logger.info(report.join('\n'))
+    }
+
+    nuxt.hook('nitro:init', nitro => {
+      if (!settings.dev) return
+      nitro.hooks.hook('compiled', () => checkRoutes(nitro, false).catch(() => {
+        useLogger('bffGuard').warn('Could not recheck routes after compilation.')
+      }))
+    })
+    nuxt.hook('nitro:build:before', async nitro => {
+      await checkRoutes(nitro, true)
 
       const internalFetches = await findInternalApiFetches(
         nitro.options.scanDirs,

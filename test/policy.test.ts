@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
 import { failureStatus, hasBearerShape, isOwnPageFetch, isSameOriginRequest, visitorFailureStatus } from '../src/runtime/policy'
 
+test.each([[400, 503], [401, 401], [403, 403], [429, 503], [500, 503]])(
+  'maps upstream FetchError %i separately from application denials',
+  (statusCode, userStatus) => {
+    const error = { name: 'FetchError', statusCode }
+    expect(failureStatus(error)).toBe(userStatus)
+    expect(visitorFailureStatus(error)).toBe(503)
+  },
+)
+
 test.each([
   [{ statusCode: 429 }, 429],
   [{ statusCode: 401 }, 403],

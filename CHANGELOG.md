@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **Production builds now require `verifyUser` for audited user routes even when the default is visitor.**
+- **An upstream `FetchError` now returns 503, except that `verifyUser` preserves upstream 401 and 403.** Deliberate application errors retain their existing mapping.
+- Development warns about coverage failures at startup and after subsequent compilations.
+
+### Added
+
+- Audit counts for checked and unchecked file routes, and warnings for explicit patterns that match no files.
+- Effective access mode and application-defined `meta` as a second argument to verifiers.
+- Verifier exception reporting through the Nitro error hook tagged `bff-guard`.
+
+### Fixed
+
+- Treat access as unknown when spread arguments obscure the options position.
+
 ## [0.4.0]
 
 ### Added

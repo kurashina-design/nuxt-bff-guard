@@ -13,7 +13,7 @@ import type { Access, DenyStatus } from './policy'
 /** Apply the BFF policy to this handler before running application code. */
 export function defineBffHandler<Request extends EventHandlerRequest, Response>(
   handler: EventHandler<Request, Response>,
-  options: { access?: Access } = {},
+  options: { access?: Access, meta?: Readonly<Record<string, unknown>> } = {},
 ) {
   const access = options.access ?? settings.access
   if (!accessValues.includes(access)) {
@@ -36,11 +36,12 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
         let status: 403 | 429 | 503 | undefined
         try {
           if (typeof verifyVisitor !== 'function') status = 503
-          else if (await verifyVisitor(event) !== true) status = 403
+          else if (await verifyVisitor(event, { access, meta: options.meta }) !== true) status = 403
         } catch (error) {
+          captureVerifierError(event, error)
           status = visitorFailureStatus(error)
         }
-        if (status !== undefined) deny(path, method, status, settings.dev)
+        if (status !== undefined) deny(path, method, status, settings.dev || status === 503)
       }
       return await handler(event)
     }
@@ -52,13 +53,15 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
         console.warn('[bffGuard] Protected request without Cookie or Bearer', { path, method })
       }
       if (typeof verifyUser !== 'function') deny(path, method, 401)
+      let result
       try {
-        const result = await verifyUser(event)
-        if (typeof result?.viaBearer !== 'boolean') throw createError({ statusCode: 401 })
-        verifiedBearer = bearer && result.viaBearer
+        result = await verifyUser(event, { access, meta: options.meta })
       } catch (error) {
+        captureVerifierError(event, error)
         deny(path, method, failureStatus(error))
       }
+      if (typeof result?.viaBearer !== 'boolean') deny(path, method, 401)
+      verifiedBearer = bearer && result.viaBearer
     }
 
     if (settings.writeMethods.includes(method) && !verifiedBearer && !isSameOrigin(event)) {
@@ -66,6 +69,15 @@ export function defineBffHandler<Request extends EventHandlerRequest, Response>(
     }
     return await handler(event)
   })
+}
+
+function captureVerifierError(event: H3Event, error: unknown) {
+  try {
+    // A verifier may throw a non-Error value. Preserve the original value for the hook.
+    event.captureError?.(error as Error, { event, tags: ['bff-guard'] })
+  } catch {
+    // Diagnostics must not change the denial response.
+  }
 }
 
 function isSameOrigin(event: H3Event) {
