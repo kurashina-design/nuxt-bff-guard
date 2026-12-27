@@ -1,5 +1,6 @@
 {
   "nav": {
+    "searchPlaceholder": "ドキュメントと使用例を検索",
     "docs": "ドキュメント",
     "examples": "使用例",
     "security": "セキュリティモデル",
@@ -357,9 +358,13 @@
     "toc": "このページの内容"
   },
   "footer": {
-    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design). ソースコードはMITライセンスです。",
-    "builtWith": "このサイトは{nuxt}、{ui}、{content}で作っています。",
-    "by": "開発："
+    "label": "フッター",
+    "about": "Nuxt BFF Guard は Kurashina\u00a0Design のオープンソース（MIT）",
+    "read": "読む",
+    "gettingStarted": "はじめる",
+    "install": "入手する",
+    "connect": "つながる",
+    "copyright": "© 2026 Tomohiro Kaneda (Kurashina Design)"
   },
   "notFound": "ページが見つかりません",
   "brand": {
