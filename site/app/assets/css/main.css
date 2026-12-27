@@ -22,3 +22,13 @@ main table th:first-child,
 main table td:first-child {
   min-width: 7rem;
 }
+
+/* Faint mountains behind the hero, in the spirit of Nuxt.
+   The pattern is a mask, so its color follows the light and dark themes. */
+.hero-mountains {
+  background-color: color-mix(in oklab, var(--ui-border), var(--ui-border-accented));
+  mask-image: url("../images/mountains.svg"), radial-gradient(ellipse at top, black 30%, transparent 75%);
+  mask-size: 96px 112px, 100% 100%;
+  mask-repeat: repeat, no-repeat;
+  mask-composite: intersect;
+}
