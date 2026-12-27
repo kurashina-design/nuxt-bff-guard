@@ -80,8 +80,8 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      // Redirect pages are not linked from anywhere, so list them for prerendering.
-      routes: ['/', '/ja', ...Object.keys(redirects)],
+      // The search indexes and redirect pages are not linked from anywhere, so list them for prerendering.
+      routes: ['/', '/ja', '/search/en.json', '/search/ja.json', ...Object.keys(redirects)],
       failOnError: true,
     },
   },
