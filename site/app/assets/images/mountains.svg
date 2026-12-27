@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="112" viewBox="0 0 96 112">
+  <!-- One tile of mountains: a tall rounded peak behind a low one, in the spirit of the Nuxt mountains. -->
+  <g fill="none" stroke="#000" stroke-linejoin="round">
+    <path d="M8 50l24.6-38.7q3.4-5.3 6.8 0L54 34l8.6-13.5q3.4-5.3 6.8 0L88 50zM54 34l-10 16"/>
+    <path d="M-40 106l24.6-38.7q3.4-5.3 6.8 0L6 90l8.6-13.5q3.4-5.3 6.8 0L40 106zM6 90l-10 16M56 106l24.6-38.7q3.4-5.3 6.8 0L102 90l8.6-13.5q3.4-5.3 6.8 0L136 106zM102 90l-10 16"/>
+  </g>
+</svg>

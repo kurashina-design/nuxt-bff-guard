@@ -47,69 +47,75 @@ const categories = computed(() => exampleCategories
 
 <template>
   <div>
-    <UPageHero
-      :title="t('hero.title')"
-      :description="t('hero.description')"
-      orientation="horizontal"
-      :ui="{ title: 'text-3xl sm:text-4xl lg:text-5xl leading-tight', description: 'text-base sm:text-lg' }"
-    >
-      <template #headline>
-        <UBadge
-          :label="t('hero.badge')"
-          variant="subtle"
-        />
-      </template>
+    <div class="relative overflow-hidden">
+      <div
+        class="hero-mountains pointer-events-none absolute inset-0 -z-10"
+        aria-hidden="true"
+      />
+      <UPageHero
+        :title="t('hero.title')"
+        :description="t('hero.description')"
+        orientation="horizontal"
+        :ui="{ title: 'text-3xl sm:text-4xl lg:text-5xl leading-tight', description: 'text-base sm:text-lg' }"
+      >
+        <template #headline>
+          <UBadge
+            :label="t('hero.badge')"
+            variant="subtle"
+          />
+        </template>
 
-      <template #links>
-        <div class="space-y-6">
-          <ul class="space-y-2">
-            <li
-              v-for="point in points"
-              :key="point.key"
-              class="flex items-center gap-2 text-highlighted"
-            >
-              <UIcon
-                :name="point.icon"
-                class="size-5 shrink-0 text-primary"
-                aria-hidden="true"
+        <template #links>
+          <div class="space-y-6">
+            <ul class="space-y-2">
+              <li
+                v-for="point in points"
+                :key="point.key"
+                class="flex items-center gap-2 text-highlighted"
+              >
+                <UIcon
+                  :name="point.icon"
+                  class="size-5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                {{ t(`hero.points.${point.key}`) }}
+              </li>
+            </ul>
+            <div class="flex flex-wrap gap-3">
+              <UButton
+                :label="t('hero.start')"
+                :to="localePath('/docs/getting-started')"
+                trailing-icon="i-lucide-arrow-right"
+                size="xl"
               />
-              {{ t(`hero.points.${point.key}`) }}
-            </li>
-          </ul>
-          <div class="flex flex-wrap gap-3">
-            <UButton
-              :label="t('hero.start')"
-              :to="localePath('/docs/getting-started')"
-              trailing-icon="i-lucide-arrow-right"
-              size="xl"
-            />
-            <UButton
-              :label="t('hero.github')"
-              :to="projectInfo.repository"
-              target="_blank"
-              icon="i-simple-icons-github"
-              color="neutral"
-              variant="subtle"
-              size="xl"
-            />
+              <UButton
+                :label="t('hero.github')"
+                :to="projectInfo.repository"
+                target="_blank"
+                icon="i-simple-icons-github"
+                color="neutral"
+                variant="subtle"
+                size="xl"
+              />
+            </div>
+            <p class="text-sm text-muted">
+              {{ t('hero.status', { version: projectInfo.version, nuxt: projectInfo.nuxt }) }}
+            </p>
           </div>
-          <p class="text-sm text-muted">
-            {{ t('hero.status', { version: projectInfo.version, nuxt: projectInfo.nuxt }) }}
-          </p>
-        </div>
-      </template>
+        </template>
 
-      <div class="min-w-0 space-y-3">
-        <CodeBlock
-          :code="`npm install ${projectInfo.packageName}`"
-          copyable
-        />
-        <CodeBlock
-          filename="server/api/orders.get.ts"
-          :code="heroCode"
-        />
-      </div>
-    </UPageHero>
+        <div class="min-w-0 space-y-3">
+          <CodeBlock
+            :code="`npm install ${projectInfo.packageName}`"
+            copyable
+          />
+          <CodeBlock
+            filename="server/api/orders.get.ts"
+            :code="heroCode"
+          />
+        </div>
+      </UPageHero>
+    </div>
 
     <UPageSection
       id="problem"
