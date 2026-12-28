@@ -8,6 +8,23 @@
     "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
 }
 
+/* Dark mode uses the near-black background shared by the Kurashina Design
+   sites, instead of the neutral palette. */
+.dark {
+  --ui-bg: #0d1117;
+  --ui-bg-muted: #181d25;
+  --ui-bg-elevated: #181d25;
+  --ui-bg-accented: #2b323c;
+  --ui-border: #1f262f;
+  --ui-border-muted: #2b323c;
+  --ui-border-accented: #454f5f;
+  --ui-text-dimmed: #89919c;
+  --ui-text-muted: #a8afba;
+  --ui-text-toned: #c9ced5;
+  --ui-text: #e1e5ea;
+  --ui-text-inverted: #0d1117;
+}
+
 :lang(ja) {
   line-break: strict;
 }
