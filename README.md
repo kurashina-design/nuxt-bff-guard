@@ -11,7 +11,7 @@ Documentation and examples: https://nuxt-bff-guard.kurashina.jp. The website is 
 
 ## Install
 
-Supports Nuxt ^4.7.0 (Nuxt 4.7 and later, below 5) with Nitro 2. Nuxt 5 uses Nitro 3 and is not supported. Tested with Node.js 24, Nuxt 4.7.0, Nitro 2.14.0, h3 1.15.11 and ofetch 1.5.1; CI also tests the latest Nuxt 4 every week. The module targets Node.js servers.
+Supports Nuxt ^4.7.0 (Nuxt 4.7 and later, below 5) with Nitro 2. Nuxt 5, which uses Nitro 3, is not supported yet. Support is planned for version 2.0, after Nuxt 5 reaches beta or a release candidate. Tested with Node.js 24, Nuxt 4.7.0, Nitro 2.14.0, h3 1.15.11 and ofetch 1.5.1; CI also tests the latest Nuxt 4 every week. The module targets Node.js servers.
 
 ```bash
 npm install @kurashina-design/nuxt-bff-guard
