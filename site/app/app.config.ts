@@ -2,7 +2,7 @@ export default defineAppConfig({
   ui: {
     colors: {
       primary: 'indigo',
-      neutral: 'stone',
+      neutral: 'slate',
     },
     // Section titles on the home page are full sentences, especially in Japanese; keep them readable.
     pageSection: {
